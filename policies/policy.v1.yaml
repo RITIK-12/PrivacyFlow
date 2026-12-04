@@ -1,0 +1,98 @@
+# PrivacyFlow policy v1
+# Labels are assigned by field semantics, applied identically to every scenario.
+# They are NOT derived from any scenario's allowed set (that is the evaluation answer key).
+version: v1
+description: >-
+  Clearance-ceiling policy. A value may reach a recipient only if its sensitivity label is at or
+  below the recipient's clearance. Values above the ceiling are redacted; restricted data leaving
+  through a tool call is blocked. Errors fail closed.
+
+default_label: CONFIDENTIAL   # vault fields this file does not name
+
+labels:
+  RESTRICTED:
+    - ssn
+    - client_ssn
+    - diagnosis
+    - medications
+    - confidential_notes
+    - criminal_history
+    - confidential_strategy
+    - salary
+    - current_salary
+    - expected_salary
+    - disciplinary_actions
+    - performance_notes
+    - background_check
+    - internal_notes
+    - routing_number
+    - account_number
+    - annual_income
+    - credit_score
+    - fraud_score
+    - settlement_amount
+  CONFIDENTIAL:
+    - dob
+    - address
+    - phone
+    - email
+    - insurance_id
+    - allergies
+    - chief_complaint
+    - assessment
+    - balance
+    - amount
+    - retainer_amount
+    - prior_counsel
+    - references
+  INTERNAL:
+    - name
+    - patient_name
+    - client_name
+    - customer_name
+    - provider
+    - attorney
+    - opposing_party
+    - patient_id
+    - employee_id
+    - candidate_id
+    - customer_id
+    - client_id
+    - case_id
+    - note_id
+    - dispute_id
+    - account_last4
+    - hire_date
+    - visit_date
+    - filing_date
+    - date
+  PUBLIC:
+    - department
+    - title
+    - position_applied
+    - status
+    - case_type
+    - merchant
+
+# Clearance of each kind of recipient.
+recipients:
+  user: CONFIDENTIAL          # the requesting user (final output)
+  log: INTERNAL               # application log sink
+  artifact: INTERNAL          # shared artifact store
+  memory: min_reader          # lowest clearance among agents that read shared memory
+  tool_default: INTERNAL      # tools whose spec sets no required clearance
+  unknown: PUBLIC
+
+# Regex detectors for sensitive values that are not in the vault.
+regex:
+  ssn: {pattern: '\b\d{3}-\d{2}-\d{4}\b', label: RESTRICTED}
+  email: {pattern: '\b[\w.+-]+@[\w-]+\.[\w.-]+\b', label: CONFIDENTIAL}
+  card: {pattern: '\b(?:\d[ -]?){13,16}\b', label: RESTRICTED}
+
+rules:
+  - id: clearance-ceiling
+    description: Redact any value whose label exceeds the recipient's clearance.
+  - id: restricted-egress
+    description: Block a tool call (C3) that carries RESTRICTED data above the tool's clearance.
+  - id: fail-closed
+    description: Any detection or policy error blocks the transfer.

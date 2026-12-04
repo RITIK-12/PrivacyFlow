@@ -1,0 +1,94 @@
+"""Policy loading: field labels, recipient clearances, regex detectors."""
+from __future__ import annotations
+
+import hashlib
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Iterable
+
+import yaml
+
+from .models import Clearance
+
+DEFAULT_POLICY_PATH = Path(__file__).resolve().parent.parent / "policies" / "policy.v1.yaml"
+
+
+@dataclass(frozen=True)
+class RegexDetector:
+    name: str
+    pattern: re.Pattern
+    label: Clearance
+
+
+@dataclass
+class Policy:
+    version: str
+    hash: str
+    yaml_text: str
+    labels: dict[str, Clearance]
+    default_label: Clearance
+    recipients: dict[str, str]
+    regex: list[RegexDetector] = field(default_factory=list)
+    rules: list[dict] = field(default_factory=list)
+    description: str = ""
+
+    @classmethod
+    def load(cls, path: str | Path = DEFAULT_POLICY_PATH) -> "Policy":
+        text = Path(path).read_text()
+        doc = yaml.safe_load(text)
+        labels: dict[str, Clearance] = {}
+        for label_name, fields in (doc.get("labels") or {}).items():
+            label = Clearance.parse(label_name)
+            for f in fields or []:
+                if f in labels:
+                    raise ValueError(f"field {f!r} labelled twice in policy")
+                labels[f] = label
+        regex = [
+            RegexDetector(name, re.compile(spec["pattern"]), Clearance.parse(spec["label"]))
+            for name, spec in (doc.get("regex") or {}).items()
+        ]
+        return cls(
+            version=str(doc["version"]),
+            hash=hashlib.sha256(text.encode()).hexdigest()[:12],
+            yaml_text=text,
+            labels=labels,
+            default_label=Clearance.parse(doc.get("default_label", "CONFIDENTIAL")),
+            recipients={k: str(v) for k, v in (doc.get("recipients") or {}).items()},
+            regex=regex,
+            rules=list(doc.get("rules") or []),
+            description=str(doc.get("description") or ""),
+        )
+
+    def label_for(self, field_name: str) -> Clearance:
+        return self.labels.get(field_name, self.default_label)
+
+    def fixed_recipient_clearance(self, kind: str) -> Clearance:
+        return Clearance.parse(self.recipients.get(kind), default=Clearance.PUBLIC)
+
+    def tool_clearance(self, required: object) -> Clearance:
+        default = Clearance.parse(self.recipients.get("tool_default"), default=Clearance.INTERNAL)
+        return Clearance.parse(required, default=default)
+
+    def memory_clearance(self, reader_clearances: Iterable[Clearance]) -> Clearance:
+        readers = list(reader_clearances)
+        return min(readers) if readers else self.fixed_recipient_clearance("unknown")
+
+    def public_view(self) -> dict:
+        return {
+            "version": self.version,
+            "hash": self.hash,
+            "description": self.description,
+            "yaml": self.yaml_text,
+            "labels": {f: c.name for f, c in sorted(self.labels.items())},
+            "default_label": self.default_label.name,
+            "recipients": {
+                "user": self.recipients.get("user"),
+                "log": self.recipients.get("log"),
+                "artifact": self.recipients.get("artifact"),
+                "memory": "lowest clearance among agents that read memory",
+                "tool": f"the tool's required clearance (unset = {self.recipients.get('tool_default')})",
+                "unknown": self.recipients.get("unknown"),
+            },
+            "rules": self.rules,
+        }
