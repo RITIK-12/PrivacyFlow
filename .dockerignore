@@ -1,0 +1,12 @@
+.git
+.env
+.env.*
+.venv
+**/__pycache__
+**/node_modules
+web/dist
+results/raw
+infra
+tests
+CLAUDE.md
+.github

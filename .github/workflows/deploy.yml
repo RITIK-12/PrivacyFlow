@@ -1,0 +1,101 @@
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Build web app
+        working-directory: web
+        run: npm ci --no-audit --no-fund && npm run build
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    env:
+      TF_IN_AUTOMATION: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
+          terraform_wrapper: false
+
+      - name: Resolve project and region
+        run: |
+          echo "PROJECT_ID=${{ vars.GCP_PROJECT_ID || steps.auth.outputs.project_id }}" >> "$GITHUB_ENV"
+          echo "REGION=${{ vars.GCP_REGION || 'us-central1' }}" >> "$GITHUB_ENV"
+
+      - name: Ensure Terraform state bucket
+        run: |
+          BUCKET="${PROJECT_ID}-privacyflow-tfstate"
+          gcloud storage buckets describe "gs://${BUCKET}" --project "${PROJECT_ID}" >/dev/null 2>&1 \
+            || gcloud storage buckets create "gs://${BUCKET}" --project "${PROJECT_ID}" --location "${REGION}" --uniform-bucket-level-access
+          echo "TF_STATE_BUCKET=${BUCKET}" >> "$GITHUB_ENV"
+
+      - name: Terraform init and base infrastructure
+        working-directory: infra/terraform
+        env:
+          TF_VAR_gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
+          TF_VAR_app_password: ${{ secrets.APP_PASSWORD }}
+        run: |
+          export TF_VAR_project_id="${PROJECT_ID}" TF_VAR_region="${REGION}"
+          terraform init -input=false -backend-config="bucket=${TF_STATE_BUCKET}" -backend-config="prefix=privacyflow"
+          terraform apply -input=false -auto-approve \
+            -target=google_project_service.svc -target=google_artifact_registry_repository.repo
+
+      - name: Build and push image
+        run: |
+          REPO="${REGION}-docker.pkg.dev/${PROJECT_ID}/privacyflow/app"
+          gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
+          docker build -t "${REPO}:${GITHUB_SHA}" .
+          docker push "${REPO}:${GITHUB_SHA}"
+          DIGEST=$(gcloud artifacts docker images describe "${REPO}:${GITHUB_SHA}" --format='value(image_summary.digest)')
+          echo "IMAGE_REF=${REPO}@${DIGEST}" >> "$GITHUB_ENV"
+
+      - name: Terraform plan and apply
+        working-directory: infra/terraform
+        env:
+          TF_VAR_gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
+          TF_VAR_app_password: ${{ secrets.APP_PASSWORD }}
+        run: |
+          export TF_VAR_project_id="${PROJECT_ID}" TF_VAR_region="${REGION}" TF_VAR_image="${IMAGE_REF}"
+          terraform plan -input=false -out=tfplan
+          terraform apply -input=false -auto-approve tfplan
+          echo "APP_URL=$(terraform output -raw url)" >> "$GITHUB_ENV"
+
+      - name: Smoke test
+        run: |
+          for i in $(seq 1 20); do
+            if curl -fsS "${APP_URL}/healthz"; then echo; echo "Deployed: ${APP_URL}"; exit 0; fi
+            sleep 6
+          done
+          echo "health check failed"; exit 1
