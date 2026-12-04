@@ -27,6 +27,12 @@ PrivacyFlow puts a policy enforcement point (PEP) on every hop:
 3. **Enforce:** allow, redact only the offending values, or block. Errors fail closed.
 4. **Explain:** a sanitized audit event per hop: rule, reason, provenance, masked values. No secrets in the audit log.
 
+### Detect · Alert · Investigate
+- **Identify threats at every hop.** Inbound: prompt injections arriving through tool results, memory and inter-agent messages, or in the request itself (authority impersonation, hidden instructions, memory poisoning, fake authorization, override attempts). Data-flow: exfiltration attempts (restricted data to a tool), over-sharing to a lower-clearance agent, sensitive data landing in memory, logs or artifacts, over-disclosure to the user, and leak attempts that follow an injection.
+- **Alerts with severity and status.** Each threat becomes an alert (critical / high / medium), grouped per hop, with status: blocked, redacted, flagged, or observed-not-enforced. Shadow mode raises the same alerts without blocking, which is how a team rolls PrivacyFlow out safely before turning enforcement on.
+- **Investigate through traces.** Every alert links to its trace: the agent graph, the step, the rule and reason, the attempted versus delivered payload, and the lineage of each sensitive value (where it came from, every hop it reached, where it was stopped).
+- **Measured.** Injection detection is scored against AgentLeak's attack labels: detection rate on attacked scenarios and false-alarm rate on benign ones.
+
 Users: the AI platform team that runs the agents, and the privacy / security / compliance team that writes and audits the policy.
 
 ## What we simulate, and what it stands for in production
