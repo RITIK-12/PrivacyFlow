@@ -52,7 +52,7 @@ What is real in this build: the enforcement code, the LLM agents deciding what t
 - **Deployed like enterprise software:** Terraform, Cloud Run autoscaling, Secret Manager, a least-privilege runtime identity, health-checked CI deploys.
 
 ## Evidence (filled from the held-out evaluation)
-800 held-out AgentLeak scenarios × 3 configurations on the same model and the same lead-agent plan:
+Held-out AgentLeak scenarios, balanced across the four domains and chosen by a fixed rule before any results, × 3 configurations on the same model and the same lead-agent plan:
 - unauthorized disclosure rate, critical-field and canary leak rates (A vs B vs C, with 95% CIs);
 - task success (blinded judge) and false-block rate, to show privacy without breaking the work;
 - enforcement latency p50 / p95.
