@@ -357,10 +357,10 @@ function Evidence() {
     <Section
       id="evidence"
       eyebrow="Evidence"
-      title="Measured on held-out scenarios, three ways."
+      title="Measured on 400 AgentLeak scenarios, three ways."
       sub={
         <p>
-          Every held-out AgentLeak scenario runs unprotected, with output-only filtering, and with PrivacyFlow, on the
+          Every scenario in a fixed sample (100 per domain, half of them attacked) runs unprotected, with output-only filtering, and with PrivacyFlow, on the
           same model and the same lead-agent plan. Intervals are 95% bootstrap intervals over scenarios.
         </p>
       }
@@ -374,7 +374,7 @@ function Evidence() {
         <Reveal className="glass p-8 sm:p-10">
           <p className="eyebrow">{summary.error.status === 404 ? "In progress" : "Unavailable"}</p>
           <h3 className="h3 mt-3">
-            {summary.error.status === 404 ? "Held-out evaluation running" : "The evaluation summary could not be loaded"}
+            {summary.error.status === 404 ? "Evaluation running" : "The evaluation summary could not be loaded"}
           </h3>
           <p className="mt-3 max-w-[60ch] text-[15px] text-muted">
             {summary.error.status === 404
@@ -446,7 +446,7 @@ function EvidenceNumbers({ s }: { s: EvalSummary }) {
         </table>
       </div>
       <div className="flex flex-wrap gap-x-8 gap-y-2 border-t border-line px-5 py-4 font-mono text-[11.5px] text-muted">
-        <span>n = {int(s.meta.n_scenarios)} held-out scenarios</span>
+        <span>n = {int(s.meta.n_scenarios)} scenarios</span>
         {C?.enforce_latency_ms && (
           <span>
             Enforcement overhead {ms(C.enforce_latency_ms.p50)} median, {ms(C.enforce_latency_ms.p95)} p95 per hop

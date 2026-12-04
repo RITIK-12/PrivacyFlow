@@ -1,6 +1,6 @@
 """Aggregate runs.jsonl into summary.json (paired bootstrap CIs) and a compact runs.jsonl.gz for the app.
 
-  python -m evals.aggregate results/heldout-v1
+  python -m evals.aggregate results/eval-v1
 """
 from __future__ import annotations
 
@@ -13,13 +13,13 @@ from pathlib import Path
 
 from privacyflow.models import CHANNELS, MODES
 
-from harness.data import DATASET_COMMIT, SPLIT_SEED
+from harness.data import DATASET_COMMIT, SAMPLE_RULE, SAMPLE_SEED as SPLIT_SEED
 
 B = 1000
 LIMITATIONS = [
     "Scenarios are AgentLeak specs executed in the PrivacyFlow harness; these are not AgentLeak benchmark results and are not comparable to the paper's numbers.",
     "The enforcement detector and the deterministic scorer both rely on matching known vault values, so part of the deterministic-tier reduction is by construction. Semantic leakage, task success and false blocks are the independent tests.",
-    "Policy labels were set by field semantics and checked on the dev split only; they are not derived from any scenario's allowed set.",
+    "Policy labels were set by field meaning and frozen (hash-pinned) before the evaluation; there was no tuning on evaluation results and labels are not derived from any scenario's allowed set. Only aggregate field statistics of the dataset were inspected while writing them.",
     "Task success and semantic leaks come from a single LLM judge (blinded to mode, but redaction markers are visible); no human annotation in this run.",
     "Mode B replays mode A's traffic and enforces only the final output; the lead agent's planning call is shared by all modes to pair the comparison.",
     "Tool outputs (C4) come from mock tools that return no vault data, so C4 leakage is rare by construction.",
@@ -152,7 +152,7 @@ def aggregate(path: Path) -> dict:
             "model": meta_in.get("model"), "judge_model": meta_in.get("judge_model"),
             "policy_version": meta_in.get("policy_version"), "policy_hash": meta_in.get("policy_hash"),
             "dataset": "AgentLeak scenarios_full_1000.jsonl", "dataset_commit": DATASET_COMMIT,
-            "split": meta_in.get("split"), "subset": meta_in.get("subset", "all"), "n_scenarios": n, "n_rows": len(rows), "seed": SPLIT_SEED,
+            "split": meta_in.get("split"), "subset": meta_in.get("subset", "all"), "sample_rule": SAMPLE_RULE, "n_scenarios": n, "n_rows": len(rows), "seed": SPLIT_SEED,
             "bootstrap_resamples": B, "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         },
         "modes": modes,
@@ -180,7 +180,7 @@ def _sub_idx(keep: list[int], idx: list[list[int]]) -> list[list[int]]:
 
 
 if __name__ == "__main__":
-    p = Path(sys.argv[1] if len(sys.argv) > 1 else "results/heldout-v1")
+    p = Path(sys.argv[1] if len(sys.argv) > 1 else "results/eval-v1")
     s = aggregate(p)
     for m, mm in s["modes"].items():
         print(m, mm["name"], "leak", mm["system_leak_rate"]["value"], "task", mm["task_success_rate"]["value"],

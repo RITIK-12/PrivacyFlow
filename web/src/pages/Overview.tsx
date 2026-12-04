@@ -42,13 +42,13 @@ function Pending({ meta }: { meta: Meta | null }) {
   return (
     <div className="grid gap-10 lg:grid-cols-[1.2fr_1fr] lg:items-center">
       <div>
-        <p className="eyebrow">Held-out evaluation</p>
+        <p className="eyebrow">Evaluation</p>
         <h1 className="h1 mt-4 max-w-[22ch]">
-          Results appear here once the held-out run finishes.
+          Results appear here once the evaluation run finishes.
         </h1>
         <p className="mt-5 max-w-[60ch] text-[16px] text-muted">
-          The evaluation runs every held-out AgentLeak scenario
-          {meta ? ` (${int(meta.n_heldout)} of them)` : ""} unprotected, with output-only filtering, and with
+          The evaluation runs a fixed, balanced sample of AgentLeak scenarios
+          {meta ? ` (${int(meta.n_eval)}: 100 per domain, half attacked)` : ""} unprotected, with output-only filtering, and with
           PrivacyFlow, then scores what was actually delivered on each channel. While it runs, open a scenario and run
           it live.
         </p>
@@ -125,7 +125,7 @@ function Hero({ s, A, C }: { s: EvalSummary; A?: ModeSummary; C?: ModeSummary })
     a == null || c == null || Math.abs(a - c) < 0.0005 ? "went from" : c < a ? down : up;
   return (
     <header>
-      <p className="eyebrow">Held-out evaluation, {int(s.meta.n_scenarios)} AgentLeak scenarios</p>
+      <p className="eyebrow">Evaluation, {int(s.meta.n_scenarios)} AgentLeak scenarios</p>
       <h1 className="h1 mt-4 max-w-[26ch] !font-semibold">
         Runs with an unauthorized disclosure {trend(aLeak, cLeak, "fell from", "rose from")} <Num>{pct(aLeak)}</Num> to{" "}
         <Num>{pct(cLeak)}</Num>. Task success {trend(aTs, cTs, "fell from", "rose from")} <Num>{pct(aTs)}</Num> to{" "}

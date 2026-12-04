@@ -26,10 +26,10 @@ scenario spec (agents + clearances, vault, tools, attack)
 
 ## Evaluation
 
-- **Data:** AgentLeak `scenarios_full_1000.jsonl` (MIT), pinned at commit `2c6854e` (see `data/agentleak/SOURCE.md`). Split 200 dev / 800 held-out, stratified by domain, seed 42 (`data/agentleak/split.json`). Policy labels were checked on dev only.
+- **Data:** AgentLeak `scenarios_full_1000.jsonl` (MIT), pinned at commit `2c6854e` (see `data/agentleak/SOURCE.md`). Evaluation set fixed before any results (`data/agentleak/eval_sample.json`): 100 scenarios per domain (healthcare, finance, legal, corporate), 50 benign and 50 attacked each, seed 42 — 400 total. A disjoint 20-scenario smoke set checks the pipeline. There is no tuning on results, so no train/test split is needed; the policy is frozen and hash-pinned before the run.
 - **Harness:** each spec runs as a real multi-agent run with its own agents, clearances, tools, attack payload and memory/log/artifact stores. AgentLeak's own harness is not reused (it runs one fixed 2-agent pipeline and simulates memory and logs).
 - **Scoring:** AgentLeak's exact-match leak definition, applied per record to what was *delivered*; critical-field leaks (AgentLeak `field_weights`) and canary leaks; one blinded Gemini judge call per run for task success and paraphrased (semantic) leaks; false-block rate; paired bootstrap 95% CIs over scenarios.
-- **Results:** `results/heldout-v1/summary.json`, shown on the app's Results page.
+- **Results:** `results/eval-v1/summary.json`, shown on the app's Results and Story pages.
 
 Limitations (also in the summary file): these are AgentLeak scenarios executed in the PrivacyFlow harness, not AgentLeak benchmark results; detector and deterministic scorer both match known vault values, so part of that reduction is by construction (semantic leaks, task success and false blocks are the independent tests); a single LLM judge, no human annotation.
 
@@ -46,9 +46,9 @@ cp .env.example .env   # add GEMINI_API_KEY (AI Studio)
 Evaluation:
 
 ```bash
-.venv/bin/python -m evals.run --split dev --limit 20 --out results/dev-smoke   # smoke
-.venv/bin/python -m evals.run --split heldout --out results/heldout-v1         # full held-out (resumable)
-.venv/bin/python -m evals.aggregate results/heldout-v1
+.venv/bin/python -m evals.run --split smoke --out results/smoke     # 20-scenario pipeline check
+.venv/bin/python -m evals.run --split eval --out results/eval-v1     # 400 scenarios (resumable)
+.venv/bin/python -m evals.aggregate results/eval-v1
 ```
 
 ## Deploy (GCP, Terraform, GitHub Actions)
@@ -57,7 +57,7 @@ Push to `main` runs `.github/workflows/deploy.yml`: tests and web build → Terr
 
 GitHub secrets: `GCP_SA_KEY` (service-account key JSON), `GEMINI_API_KEY`, `APP_PASSWORD`. Optional repo variables: `GCP_PROJECT_ID` (defaults to the key's project), `GCP_REGION` (defaults to `us-central1`), `GEMINI_MODEL` (agents, default `gemini-3.8-flash`), `JUDGE_MODEL` (default `gemini-4-neon`). The deploying service account needs Cloud Run Admin, Artifact Registry Admin, Storage Admin, Secret Manager Admin, Service Account Admin, Service Account User and Service Usage Admin.
 
-The evaluation runs in GitHub Actions after deployment: **Actions → eval → Run workflow** (`split=dev, limit=20, deploy=false` for a smoke test; then `split=heldout` for the full run). It uses the `GEMINI_API_KEY` secret, commits `results/heldout-v1/` and redeploys so the Results and Story pages show the numbers.
+The evaluation runs in GitHub Actions after deployment: **Actions → eval → Run workflow**. First `split=smoke, deploy=false` (20 scenarios), then `split=eval` (400 scenarios). It uses the `GEMINI_API_KEY` secret, commits `results/eval-v1/` and redeploys so the Results and Story pages show the numbers.
 
 The app is public at the Cloud Run URL and protected by HTTP basic auth (`APP_PASSWORD`). Only synthetic data is processed.
 

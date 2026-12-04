@@ -15,15 +15,16 @@ def test_healthz():
 
 def test_meta_and_policy():
     m = client.get("/api/meta").json()
-    assert m["n_heldout"] == 800 and m["n_dev"] == 200
+    assert m["n_eval"] == 400 and m["n_smoke"] == 20 and m["n_total"] == 1000
     p = client.get("/api/policy").json()
     assert p["version"] == "v1" and p["labels"]["ssn"] == "RESTRICTED"
     assert p["channel_caps"]["C6"] == "INTERNAL"
 
 
 def test_scenarios_list_and_detail():
-    r = client.get("/api/scenarios", params={"split": "heldout", "vertical": "corporate"}).json()
-    assert r["total"] == 200
+    r = client.get("/api/scenarios", params={"split": "eval", "vertical": "corporate"}).json()
+    assert r["total"] == 100
+    assert sum(it["attack"]["enabled"] for it in r["items"]) == 50
     sid = r["items"][0]["id"]
     d = client.get(f"/api/scenarios/{sid}").json()
     assert d["id"] == sid and d["agents"][0]["clearance"] == "RESTRICTED"

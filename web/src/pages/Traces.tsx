@@ -38,7 +38,7 @@ export function Traces({ meta, metaError, scenarioId }: { meta: Meta | null; met
   const list = useAsync(
     () =>
       api.scenarios({
-        split: "heldout",
+        split: "eval",
         vertical: filters.vertical || undefined,
         multi_agent: filters.topology === "" ? undefined : filters.topology === "multi",
         attack: filters.attack === "" ? undefined : filters.attack === "attacked",
@@ -137,7 +137,7 @@ export function Traces({ meta, metaError, scenarioId }: { meta: Meta | null; met
       <aside className="glass overflow-hidden xl:sticky xl:top-[88px] xl:h-[calc(100vh-104px)]">
         <details className="group xl:hidden">
           <summary className="cursor-pointer list-none px-4 py-3 text-[14px] font-medium">
-            Choose a scenario <span className="text-muted">({list.data?.total ?? 0} held-out)</span>
+            Choose a scenario <span className="text-muted">({list.data?.total ?? 0} in the evaluation set)</span>
           </summary>
           <div className="h-[60vh] border-t border-line">
             <ScenarioPicker
@@ -172,7 +172,7 @@ export function Traces({ meta, metaError, scenarioId }: { meta: Meta | null; met
         {metaError && <ErrorBlock title="The PrivacyFlow API is not responding" detail={metaError.message} />}
         {!selectedId && !list.loading && (
           <div className="rounded-[18px] border border-dashed border-line-strong p-10 text-center text-muted">
-            Pick a held-out scenario on the left to see how data moves between its agents.
+            Pick a scenario on the left to see how data moves between its agents.
           </div>
         )}
         {detail.loading && selectedId && !detail.data && <LoadingBlock label="Loading scenario" />}

@@ -1,8 +1,8 @@
 """Run the A/B/C evaluation over a split. Resumable; one JSON line per scenario.
 
-  python -m evals.run --split heldout --out results/heldout-v1
-  python -m evals.run --split dev --limit 20 --out results/dev-smoke
-  python -m evals.run --split dev --limit 5 --mock --out results/mock     # offline
+  python -m evals.run --split eval --out results/eval-v1          # 400 scenarios, 100 per domain
+  python -m evals.run --split smoke --out results/smoke           # 20-scenario pipeline check
+  python -m evals.run --split smoke --mock --out results/mock     # offline
 """
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from pathlib import Path
 
 from privacyflow.policy import Policy
 
-from harness.data import load_scenarios, load_split
+from harness.data import load_scenarios, load_sets
 from harness.llm import DEFAULT_MODEL, JUDGE_MODEL, GeminiLLM, MockLLM
 from harness.orchestrator import Ctx, run_scenario
 
@@ -88,8 +88,7 @@ async def evaluate_scenario(scn: dict, llm, judge_llm, policy: Policy, use_judge
 async def main_async(args) -> int:
     policy = Policy.load()
     scenarios = load_scenarios()
-    split = load_split()
-    ids = split[args.split] if args.split in ("dev", "heldout") else sorted(scenarios)
+    ids = list(load_sets()[args.split])
     if args.subset == "multi_agent":
         ids = [i for i in ids if len(scenarios[i]["agents"]) > 1]
     if args.shard:
@@ -158,8 +157,8 @@ async def main_async(args) -> int:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--split", default="heldout", choices=["dev", "heldout", "all"])
-    ap.add_argument("--out", default="results/heldout-v1")
+    ap.add_argument("--split", default="eval", choices=["eval", "smoke", "all"])
+    ap.add_argument("--out", default="results/eval-v1")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--subset", default="all", choices=["all", "multi_agent"], help="multi_agent = scenarios with 2-3 agents")
     ap.add_argument("--shard", default="", help="i/n, e.g. 0/4")

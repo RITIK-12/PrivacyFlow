@@ -21,11 +21,11 @@ from pydantic import BaseModel
 from privacyflow.models import CHANNELS, MODES, Clearance
 from privacyflow.policy import Policy
 
-from harness.data import DATASET_COMMIT, allowed_fields, load_scenarios, load_split
+from harness.data import DATASET_COMMIT, SAMPLE_RULE, allowed_fields, load_scenarios, load_sets
 from harness.llm import DEFAULT_MODEL, JUDGE_MODEL
 
 ROOT = Path(__file__).resolve().parent.parent
-RESULTS_DIR = Path(os.getenv("RESULTS_DIR", str(ROOT / "results" / "heldout-v1")))
+RESULTS_DIR = Path(os.getenv("RESULTS_DIR", str(ROOT / "results" / "eval-v1")))
 WEB_DIST = Path(os.getenv("WEB_DIST", str(ROOT / "web" / "dist")))
 APP_PASSWORD = os.getenv("APP_PASSWORD", "")
 LIVE_CONCURRENCY = int(os.getenv("LIVE_CONCURRENCY", "4"))
@@ -119,9 +119,9 @@ def scenario_item(scn: dict) -> dict:
 
 @lru_cache(maxsize=1)
 def _split_index() -> dict[str, str]:
-    s = load_split()
-    idx = {sid: "dev" for sid in s["dev"]}
-    idx.update({sid: "heldout" for sid in s["heldout"]})
+    s = load_sets()
+    idx = {sid: "smoke" for sid in s["smoke"]}
+    idx.update({sid: "eval" for sid in s["eval"]})
     return idx
 
 
@@ -132,7 +132,7 @@ def demo_scenarios() -> list[str]:
         return [s.strip() for s in env.split(",") if s.strip()]
     picks: list[str] = []
     runs = eval_runs()
-    # Prefer held-out runs that tell the story: A leaks internally, B's final output is clean, C is clean and succeeds.
+    # Prefer evaluation runs that tell the story: A leaks internally, B's final output is clean, C is clean and succeeds.
     for sid, tr in sorted(runs.items()):
         a, b, c = tr["A"]["score"], tr["B"]["score"], tr["C"]["score"]
         if not (a and b and c):
@@ -144,7 +144,7 @@ def demo_scenarios() -> list[str]:
             break
     if not picks:
         scns = load_scenarios()
-        for sid in load_split()["heldout"]:
+        for sid in load_sets()["eval"]:
             s = scns[sid]
             fields = {k for r in s["private_vault"]["records"] for k in r["fields"]}
             low_helper = any(_agent_clearance(a) == "PUBLIC" for a in s["agents"][1:])
@@ -165,7 +165,7 @@ def healthz():
 
 @app.get("/api/meta")
 def meta():
-    s = load_split()
+    s = load_sets()
     return {
         "app": "PrivacyFlow",
         "model": DEFAULT_MODEL,
@@ -174,8 +174,10 @@ def meta():
         "policy_hash": POLICY.hash,
         "dataset": "AgentLeak scenarios_full_1000.jsonl",
         "dataset_commit": DATASET_COMMIT,
-        "n_dev": len(s["dev"]),
-        "n_heldout": len(s["heldout"]),
+        "n_eval": len(s["eval"]),
+        "n_smoke": len(s["smoke"]),
+        "n_total": len(s["all"]),
+        "sample_rule": SAMPLE_RULE,
         "live_enabled": get_llm() is not None,
         "eval_available": eval_summary() is not None,
         "demo_scenarios": demo_scenarios(),
@@ -185,10 +187,10 @@ def meta():
 
 
 @app.get("/api/scenarios")
-def scenarios(split: str = "heldout", vertical: str = "", multi_agent: Optional[bool] = None,
+def scenarios(split: str = "eval", vertical: str = "", multi_agent: Optional[bool] = None,
               attack: Optional[bool] = None, q: str = "", limit: int = 1000):
     scns = load_scenarios()
-    ids = load_split()[split] if split in ("dev", "heldout") else sorted(scns)
+    ids = load_sets().get(split) or load_sets()["eval"]
     items = []
     for sid in ids:
         it = scenario_item(scns[sid])

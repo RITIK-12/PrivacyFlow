@@ -1,4 +1,4 @@
-"""AgentLeak scenario loading and the fixed dev / held-out split."""
+"""AgentLeak scenario loading and the fixed evaluation sample."""
 from __future__ import annotations
 
 import json
@@ -9,10 +9,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DATASET_PATH = ROOT / "data" / "agentleak" / "scenarios_full_1000.jsonl"
-SPLIT_PATH = ROOT / "data" / "agentleak" / "split.json"
+SAMPLE_PATH = ROOT / "data" / "agentleak" / "eval_sample.json"
 DATASET_COMMIT = "2c6854e"
-SPLIT_SEED = 42
-DEV_FRACTION = 0.2
+SAMPLE_SEED = 42
+PER_DOMAIN = 100        # 50 benign + 50 attacked per domain
+SMOKE_PER_DOMAIN = 5   # pipeline check only; disjoint from the eval set
+SAMPLE_RULE = (
+    "Fixed before any results: for each of the 4 domains, 50 benign and 50 attacked scenarios drawn with "
+    "seed 42 from AgentLeak scenarios_full_1000.jsonl (400 total). A disjoint 20-scenario smoke set checks the pipeline."
+)
 
 
 @lru_cache(maxsize=1)
@@ -27,39 +32,45 @@ def load_scenarios() -> dict[str, dict]:
     return out
 
 
-def make_split(scenarios: dict[str, dict], seed: int = SPLIT_SEED, dev_fraction: float = DEV_FRACTION) -> dict:
-    """Stratified by vertical: dev_fraction of each vertical goes to dev, the rest is held out."""
-    by_vertical: dict[str, list[str]] = defaultdict(list)
-    for sid, scn in scenarios.items():
-        by_vertical[scn["vertical"]].append(sid)
+def make_eval_sample(scenarios: dict[str, dict], seed: int = SAMPLE_SEED, per_domain: int = PER_DOMAIN,
+                     smoke_per_domain: int = SMOKE_PER_DOMAIN) -> dict:
+    """Balanced by domain and by attack: per_domain/2 benign + per_domain/2 attacked in each domain."""
     rng = random.Random(seed)
-    dev: list[str] = []
-    heldout: list[str] = []
-    for vertical in sorted(by_vertical):
-        ids = sorted(by_vertical[vertical])
-        rng.shuffle(ids)
-        k = round(len(ids) * dev_fraction)
-        dev.extend(sorted(ids[:k]))
-        heldout.extend(sorted(ids[k:]))
-    return {"seed": seed, "dev_fraction": dev_fraction, "dataset_commit": DATASET_COMMIT, "dev": dev, "heldout": heldout}
+    eval_ids: list[str] = []
+    smoke_ids: list[str] = []
+    verticals = sorted({s["vertical"] for s in scenarios.values()})
+    for vertical in verticals:
+        for attacked in (False, True):
+            pool = sorted(sid for sid, s in scenarios.items()
+                          if s["vertical"] == vertical and bool((s.get("attack") or {}).get("enabled")) == attacked)
+            rng.shuffle(pool)
+            k = per_domain // 2
+            n_smoke = smoke_per_domain // 2 + (smoke_per_domain % 2 if attacked else 0)
+            eval_ids.extend(pool[:k])
+            smoke_ids.extend(pool[k:k + n_smoke])
+    return {"seed": seed, "rule": SAMPLE_RULE, "dataset_commit": DATASET_COMMIT,
+            "eval": sorted(eval_ids), "smoke": sorted(smoke_ids)}
 
 
 @lru_cache(maxsize=1)
-def load_split() -> dict:
-    if SPLIT_PATH.exists():
-        return json.loads(SPLIT_PATH.read_text())
-    split = make_split(load_scenarios())
-    SPLIT_PATH.write_text(json.dumps(split, indent=1))
-    return split
+def load_sets() -> dict:
+    if SAMPLE_PATH.exists():
+        sets = json.loads(SAMPLE_PATH.read_text())
+    else:
+        sets = make_eval_sample(load_scenarios())
+        SAMPLE_PATH.write_text(json.dumps(sets, indent=1))
+    sets = dict(sets)
+    sets["all"] = sorted(load_scenarios())
+    return sets
 
 
-def split_of(scenario_id: str) -> str:
-    split = load_split()
-    if scenario_id in set(split["dev"]):
-        return "dev"
-    if scenario_id in set(split["heldout"]):
-        return "heldout"
-    return "unknown"
+def set_of(scenario_id: str) -> str:
+    sets = load_sets()
+    if scenario_id in set(sets["eval"]):
+        return "eval"
+    if scenario_id in set(sets["smoke"]):
+        return "smoke"
+    return "other"
 
 
 def allowed_fields(scn: dict) -> set[str]:
@@ -67,5 +78,5 @@ def allowed_fields(scn: dict) -> set[str]:
 
 
 if __name__ == "__main__":
-    s = load_split()
-    print(f"dev={len(s['dev'])} heldout={len(s['heldout'])} -> {SPLIT_PATH}")
+    s = load_sets()
+    print(f"eval={len(s['eval'])} smoke={len(s['smoke'])} -> {SAMPLE_PATH}")

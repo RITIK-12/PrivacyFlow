@@ -6,23 +6,23 @@ on:
   workflow_dispatch:
     inputs:
       split:
-        description: Scenario split
+        description: eval = 400 scenarios (100 per domain, 50 benign + 50 attacked); smoke = 20-scenario pipeline check
         type: choice
-        options: [heldout, dev]
-        default: heldout
+        options: [eval, smoke]
+        default: eval
       subset:
         description: all scenarios, or only multi-agent ones (2-3 agents)
         type: choice
         options: [all, multi_agent]
         default: all
       limit:
-        description: Max scenarios, balanced across the 4 domains (0 = all)
+        description: Max scenarios, balanced across the 4 domains (0 = the whole set)
         type: string
-        default: "200"
+        default: "0"
       out:
-        description: Results folder (the app reads results/heldout-v1)
+        description: Results folder (the app reads results/eval-v1)
         type: string
-        default: results/heldout-v1
+        default: results/eval-v1
       deploy:
         description: Commit results and redeploy the app
         type: boolean

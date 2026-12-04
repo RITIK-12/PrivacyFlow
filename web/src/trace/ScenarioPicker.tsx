@@ -115,13 +115,13 @@ export function ScenarioPicker({
             </select>
           </label>
         </div>
-        <p className="text-[12px] text-faint tabular">{loading ? "Loading scenarios" : `${total} held-out scenarios`}</p>
+        <p className="text-[12px] text-faint tabular">{loading ? "Loading scenarios" : `${total} evaluation scenarios`}</p>
       </div>
       <div className="scroll-thin min-h-0 flex-1 overflow-y-auto p-2">
         {loading && items.length === 0 && <LoadingBlock label="Loading scenarios" />}
         {error && <p className="p-3 text-[13px] text-leak">{error}</p>}
         {!loading && !error && items.length === 0 && (
-          <p className="p-3 text-[13.5px] text-muted">No held-out scenarios match these filters. Clear a filter to see more.</p>
+          <p className="p-3 text-[13.5px] text-muted">No evaluation scenarios match these filters. Clear a filter to see more.</p>
         )}
         {pinned.length > 0 && (
           <>

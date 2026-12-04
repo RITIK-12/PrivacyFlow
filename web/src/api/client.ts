@@ -50,7 +50,7 @@ function delay<T>(value: T, ms = 220): Promise<T> {
 }
 
 export interface ScenarioQuery {
-  split?: "heldout" | "dev" | "all";
+  split?: "eval" | "smoke" | "all";
   vertical?: string;
   multi_agent?: boolean;
   attack?: boolean;
@@ -76,7 +76,7 @@ export const api = {
       return delay({ items, total: items.length });
     }
     const params = new URLSearchParams();
-    params.set("split", query.split ?? "heldout");
+    params.set("split", query.split ?? "eval");
     if (query.vertical) params.set("vertical", query.vertical);
     if (query.multi_agent !== undefined) params.set("multi_agent", String(query.multi_agent));
     if (query.attack !== undefined) params.set("attack", String(query.attack));

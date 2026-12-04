@@ -13,8 +13,10 @@ export interface Meta {
   policy_hash: string;
   dataset: string;
   dataset_commit: string;
-  n_dev: number;
-  n_heldout: number;
+  n_eval: number;
+  n_smoke: number;
+  n_total: number;
+  sample_rule: string;
   live_enabled: boolean;
   demo_scenarios: string[];
   modes: Record<ModeCode, string>;
