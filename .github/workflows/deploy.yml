@@ -36,6 +36,9 @@ jobs:
   deploy:
     needs: test
     runs-on: ubuntu-latest
+    concurrency:
+      group: privacyflow-deploy
+      cancel-in-progress: false
     env:
       TF_IN_AUTOMATION: "1"
     steps:
@@ -43,12 +46,37 @@ jobs:
         with:
           ref: ${{ inputs.ref || github.sha }}
 
-      - id: auth
-        uses: google-github-actions/auth@v2
-        with:
-          credentials_json: ${{ secrets.GCP_SA_KEY }}
+      # Write the service-account key to a temp file. Parsing is lenient (strict=False) so a key pasted
+      # from a terminal with wrapped lines still works; base64-encoded keys are accepted too.
+      - name: Prepare Google Cloud credentials
+        env:
+          GCP_SA_KEY: ${{ secrets.GCP_SA_KEY }}
+        run: |
+          python3 - <<'EOF'
+          import base64, json, os
+          raw = os.environ.get("GCP_SA_KEY", "").strip()
+          if not raw:
+              raise SystemExit("GCP_SA_KEY secret is empty")
+          if not raw.startswith("{"):
+              raw = base64.b64decode(raw).decode()
+          key = json.loads(raw, strict=False)
+          for field in ("type", "project_id", "private_key", "client_email"):
+              if not key.get(field):
+                  raise SystemExit(f"GCP_SA_KEY is missing '{field}'")
+          path = os.path.join(os.environ["RUNNER_TEMP"], "gcp-sa-key.json")
+          with open(path, "w") as fh:
+              json.dump(key, fh)
+          os.chmod(path, 0o600)
+          with open(os.environ["GITHUB_ENV"], "a") as fh:
+              fh.write(f"GOOGLE_APPLICATION_CREDENTIALS={path}\n")
+              fh.write(f"KEY_PROJECT_ID={key['project_id']}\n")
+          print("credentials prepared for", key["client_email"].split("@")[0])
+          EOF
 
       - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Activate service account
+        run: gcloud auth activate-service-account --key-file "$GOOGLE_APPLICATION_CREDENTIALS" --quiet
 
       - uses: hashicorp/setup-terraform@v3
         with:
@@ -56,9 +84,14 @@ jobs:
           terraform_wrapper: false
 
       - name: Resolve project and region
+        env:
+          VAR_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          VAR_REGION: ${{ vars.GCP_REGION }}
         run: |
-          echo "PROJECT_ID=${{ vars.GCP_PROJECT_ID || steps.auth.outputs.project_id }}" >> "$GITHUB_ENV"
-          echo "REGION=${{ vars.GCP_REGION || 'us-central1' }}" >> "$GITHUB_ENV"
+          P="${VAR_PROJECT_ID:-$KEY_PROJECT_ID}"
+          echo "PROJECT_ID=${P}" >> "$GITHUB_ENV"
+          echo "REGION=${VAR_REGION:-us-central1}" >> "$GITHUB_ENV"
+          gcloud config set project "${P}" --quiet
 
       - name: Ensure Terraform state bucket
         run: |
