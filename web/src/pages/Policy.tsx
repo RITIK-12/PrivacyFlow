@@ -49,9 +49,10 @@ export function PolicyPage() {
               <span className="glass-pill px-3 py-1 font-mono text-[12px] font-normal tracking-[0.04em] text-muted">{policy.data.hash}</span>
             </h1>
             <p className="mt-4 max-w-[66ch] text-[15.5px] text-muted">
-              Labels come from one fixed field map applied to every scenario. Recipients get a clearance; a value whose
-              label is above it never arrives. The policy never reads a scenario's allowed fields, which are kept for
-              scoring only.
+              Each request maps to a workflow, and each workflow allows only the fields it needs. Those allow-lists were
+              mined from the 600 scenarios outside the evaluation set and reviewed; field labels, recipient clearances
+              and channel caps apply on top. At runtime the policy never reads a scenario's own allowed fields, which are
+              kept for scoring only.
             </p>
           </header>
 
