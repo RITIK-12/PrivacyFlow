@@ -23,7 +23,7 @@ Today's guardrails watch the final answer. In multi-agent systems, most of the d
 PrivacyFlow puts a policy enforcement point (PEP) on every hop:
 
 1. **Detect:** fingerprints of the exact values the agent retrieved (so every finding knows its source record and field), plus pattern detectors for anything else.
-2. **Decide:** policy-as-code. A value reaches a recipient only if its label is at or below the recipient's clearance, and need-to-know caps limit what any channel may carry (restricted data never leaves the agent that read it; logs, memory and artifacts hold at most internal data). Restricted data in a tool call is blocked.
+2. **Decide:** policy-as-code, drafted from data. Each request maps to a workflow (allergy check, interview scheduling, statement summary, …), and each workflow has a minimum-necessary allow-list of fields, mined from labelled examples and reviewed like any access policy. A value may cross a boundary only if its workflow needs it. A value reaches a recipient only if its label is at or below the recipient's clearance, and need-to-know caps limit what any channel may carry (restricted data never leaves the agent that read it; logs, memory and artifacts hold at most internal data). Restricted data in a tool call is blocked.
 3. **Enforce:** allow, redact only the offending values, or block. Errors fail closed.
 4. **Explain:** a sanitized audit event per hop: rule, reason, provenance, masked values. No secrets in the audit log.
 
@@ -45,7 +45,7 @@ Users: the AI platform team that runs the agents, and the privacy / security / c
 | In-process log sink | OpenTelemetry, LangSmith, Datadog | Span processor that redacts before export (C6) |
 | Artifact store | Google Drive, SharePoint, S3 | Storage write hook (C7) |
 | Final answer to the user | Chat UI, email, ticket reply | Response filter (C1) |
-| `policy.v1.yaml` labels and clearances | Data-catalog classifications (Dataplex policy tags, Purview labels) and IdP groups (Okta) | Policy compiled from the catalog; OPA/Cedar as the decision engine |
+| `policy.v2.yaml`: per-workflow allow-lists, labels, clearances | Data-catalog classifications (Dataplex policy tags, Purview labels) and IdP groups (Okta) | Policy compiled from the catalog; OPA/Cedar as the decision engine |
 
 What is real in this build: the enforcement code, the LLM agents deciding what to forward, the 1,000-scenario benchmark across four regulated domains with attack payloads, the evaluation method, and the Cloud Run deployment.
 
