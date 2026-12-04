@@ -8,6 +8,7 @@ value was in the user's request. Differences from the reference implementation, 
 """
 from __future__ import annotations
 
+from privacyflow.alerts import build_alerts, build_lineage
 from privacyflow.detect import MIN_VALUE_LEN, VaultIndex, flatten_value, mask_value
 from privacyflow.models import CHANNELS, MODES, PublicEvent, PublicTrace, RunTrace, Score
 
@@ -113,6 +114,9 @@ def to_public(trace: RunTrace, scn: dict, index: VaultIndex, score: Score | None
             preview_delivered=render_preview(ev.delivered, index, allowed),
             leaked_fields=scorer.leaked_fields(ev.delivered),
             latency_ms=round(ev.decision.latency_ms, 3),
+            threats=ev.decision.threats,
+            severity=ev.decision.severity,
+            injection_signals=ev.decision.injection_signals,
         )
         for ev in trace.events
     ]
@@ -128,4 +132,8 @@ def to_public(trace: RunTrace, scn: dict, index: VaultIndex, score: Score | None
         final_answer_preview=render_preview(trace.final_answer, index, allowed),
         score=score,
         usage=trace.usage,
+        request_threats=["prompt_injection"] if trace.request_signals else [],
+        request_signals=trace.request_signals,
+        alerts=build_alerts(trace),
+        lineage=build_lineage(trace),
     )

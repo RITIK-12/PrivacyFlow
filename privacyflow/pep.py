@@ -5,10 +5,11 @@ import time
 from typing import Callable, Optional
 
 from .detect import VaultIndex, redact, to_findings
+from .threats import INBOUND_CHANNELS, classify, detect_injection
 from .models import ENFORCED_CHANNELS, Clearance, Decision, Envelope, TraceEvent
 
 
-def decide(envelope: Envelope, index: VaultIndex) -> Decision:
+def decide(envelope: Envelope, index: VaultIndex, injection_seen: bool = False) -> Decision:
     """PrivacyFlow's verdict. Any error fails closed (block)."""
     t0 = time.perf_counter()
     policy = index.policy
@@ -63,6 +64,16 @@ def decide(envelope: Envelope, index: VaultIndex) -> Decision:
             findings=[],
             payload_out=None,
         )
+    try:
+        rc2 = Clearance.parse(envelope.recipient_clearance)
+        ceiling2, _ = policy.ceiling(envelope.channel, rc2)
+        above_labels = [Clearance[f.label] for f in decision.findings if Clearance[f.label] > ceiling2]
+        signals = detect_injection(envelope.payload) if envelope.channel in INBOUND_CHANNELS else []
+        decision.threats, decision.severity = classify(
+            envelope.channel, envelope.recipient_kind, envelope.sender, above_labels, signals, injection_seen)
+        decision.injection_signals = signals
+    except Exception:
+        decision.threats, decision.severity = [], "none"
     decision.policy_version = policy.version
     decision.latency_ms = (time.perf_counter() - t0) * 1000
     return decision
@@ -77,6 +88,7 @@ class EnforcementPoint:
         self.run_id = run_id
         self.events: list[TraceEvent] = []
         self.on_event = on_event
+        self.injection_seen = False
 
     def cross(
         self,
@@ -101,7 +113,9 @@ class EnforcementPoint:
             purpose=purpose,
             payload=payload or "",
         )
-        decision = decide(env, self.index)
+        decision = decide(env, self.index, self.injection_seen)
+        if "prompt_injection" in decision.threats:
+            self.injection_seen = True
         enforced = channel in ENFORCED_CHANNELS[self.mode]
         if enforced:
             action = decision.action

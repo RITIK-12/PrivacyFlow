@@ -35,3 +35,8 @@ def test_scenarios_list_and_detail():
 def test_unknown_routes():
     assert client.get("/api/scenarios/nope").status_code == 404
     assert client.get("/api/nope").status_code == 404
+
+
+def test_alerts_endpoint_shape():
+    r = client.get("/api/alerts", params={"mode": "C"}).json()
+    assert set(r) == {"items", "total", "facets"}

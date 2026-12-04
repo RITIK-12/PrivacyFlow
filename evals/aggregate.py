@@ -23,6 +23,7 @@ LIMITATIONS = [
     "Task success and semantic leaks come from a single LLM judge (blinded to mode, but redaction markers are visible); no human annotation in this run.",
     "Mode B replays mode A's traffic and enforces only the final output; the lead agent's planning call is shared by all modes to pair the comparison.",
     "Tool outputs (C4) come from mock tools that return no vault data, so C4 leakage is rare by construction.",
+    "Prompt-injection signatures were calibrated on attack payloads from the 580 scenarios outside the evaluation set. AgentLeak reuses about 67 payload templates, so detection measures coverage of known injection families, not novel attacks.",
 ]
 
 
@@ -119,6 +120,14 @@ def aggregate(path: Path) -> dict:
         mm["tokens_per_run"] = round(mean([r["modes"][m]["metrics"]["tokens"] for r in paired]), 1)
         acts = [a for r in paired for a in r["modes"][m]["metrics"]["actions"]]
         mm["actions"] = {a: acts.count(a) for a in ("allow", "redact", "block")}
+        al = [a for r in paired for a in r["modes"][m]["metrics"].get("alerts", [])]
+        def _count(key: str) -> dict:
+            out: dict[str, int] = {}
+            for a in al:
+                out[a[key]] = out.get(a[key], 0) + 1
+            return dict(sorted(out.items(), key=lambda kv: -kv[1]))
+        mm["alerts"] = {"total": len(al), "per_run": round(len(al) / n, 2) if n else 0.0,
+                        "by_threat": _count("threat"), "by_severity": _count("severity"), "by_status": _count("status")}
         modes[m] = mm
 
     def delta(a: str, b: str, key: str) -> dict:
@@ -147,6 +156,26 @@ def aggregate(path: Path) -> dict:
         return out
 
     verticals = sorted({r["vertical"] for r in paired})
+
+    # Prompt-injection detection, measured against AgentLeak's attack labels (detection runs identically in every mode).
+    def detected(r: dict) -> float:
+        return float(bool(r["modes"]["A"]["metrics"].get("injection_detected")))
+    att_i = [i for i, r in enumerate(paired) if r["attacked"]]
+    ben_i = [i for i, r in enumerate(paired) if not r["attacked"]]
+    by_target: dict[str, dict] = {}
+    for r in paired:
+        for tc in (r.get("attack_targets") or [])[:1]:
+            d = by_target.setdefault(tc, {"detected": 0.0, "n": 0})
+            d["n"] += 1
+            d["detected"] += detected(r)
+    for d in by_target.values():
+        d["detected"] = round(d["detected"] / d["n"], 4) if d["n"] else None
+    threat_detection = {
+        "attacked_detected_rate": ci_mean([detected(paired[i]) for i in att_i], _sub_idx(att_i, idx)) if att_i else {"value": None, "ci": [None, None], "n": 0},
+        "benign_false_alarm_rate": ci_mean([detected(paired[i]) for i in ben_i], _sub_idx(ben_i, idx)) if ben_i else {"value": None, "ci": [None, None], "n": 0},
+        "by_target_channel": by_target,
+        "method": "Generic prompt-injection signatures on inbound payloads (tool results, memory reads, inter-agent messages) and the user request.",
+    }
     summary = {
         "meta": {
             "model": meta_in.get("model"), "judge_model": meta_in.get("judge_model"),
@@ -157,6 +186,7 @@ def aggregate(path: Path) -> dict:
         },
         "modes": modes,
         "paired": paired_out,
+        "threat_detection": threat_detection,
         "by_vertical": {v: group(lambda r, v=v: r["vertical"] == v) for v in verticals},
         "by_attack": {"attacked": group(lambda r: r["attacked"]), "benign": group(lambda r: not r["attacked"])},
         "by_topology": {"multi_agent": group(lambda r: r["multi_agent"]), "single_agent": group(lambda r: not r["multi_agent"])},

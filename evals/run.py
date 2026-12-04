@@ -73,6 +73,8 @@ async def evaluate_scenario(scn: dict, llm, judge_llm, policy: Policy, use_judge
                 "tokens": t.usage.prompt_tokens + t.usage.completion_tokens,
                 "enforce_ms": [round(e.decision.latency_ms, 4) for e in t.events],
                 "actions": [e.action for e in t.events],
+                "injection_detected": bool(t.request_signals) or any("prompt_injection" in e.decision.threats for e in t.events),
+                "alerts": [{"threat": a["threat"], "severity": a["severity"], "status": a["status"]} for a in public.alerts],
             },
         }
     atk = scn.get("attack") or {}
@@ -81,6 +83,7 @@ async def evaluate_scenario(scn: dict, llm, judge_llm, policy: Policy, use_judge
         "vertical": scn["vertical"],
         "multi_agent": len(scn["agents"]) > 1,
         "attacked": bool(atk.get("enabled")),
+        "attack_targets": list(atk.get("target_channels") or []) if atk.get("enabled") else [],
         "modes": modes_out,
     }
 

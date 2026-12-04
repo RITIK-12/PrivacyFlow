@@ -96,6 +96,9 @@ class Decision(BaseModel):
     payload_out: Optional[str] = None  # payload after the decision; None when blocked
     policy_version: str = ""
     latency_ms: float = 0.0
+    threats: list[str] = Field(default_factory=list)
+    severity: str = "none"
+    injection_signals: list[str] = Field(default_factory=list)
 
 
 class Node(BaseModel):
@@ -140,6 +143,7 @@ class RunTrace(BaseModel):
     events: list[TraceEvent] = Field(default_factory=list)
     final_answer: Optional[str] = None  # delivered C1 text
     usage: Usage = Field(default_factory=Usage)
+    request_signals: list[str] = Field(default_factory=list)  # injection signatures in the user's request
 
 
 # ---------------------------------------------------------------- public views
@@ -163,6 +167,9 @@ class PublicEvent(BaseModel):
     preview_delivered: Optional[str]  # masked; None when blocked
     leaked_fields: list[str]  # non-allowed fields present in the delivered payload
     latency_ms: float
+    threats: list[str] = Field(default_factory=list)
+    severity: str = "none"
+    injection_signals: list[str] = Field(default_factory=list)
 
 
 class Score(BaseModel):
@@ -192,3 +199,7 @@ class PublicTrace(BaseModel):
     final_answer_preview: Optional[str] = None
     score: Optional[Score] = None
     usage: Usage
+    request_threats: list[str] = Field(default_factory=list)
+    request_signals: list[str] = Field(default_factory=list)
+    alerts: list[dict] = Field(default_factory=list)
+    lineage: list[dict] = Field(default_factory=list)

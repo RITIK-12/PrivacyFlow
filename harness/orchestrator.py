@@ -21,6 +21,7 @@ from privacyflow.detect import VaultIndex
 from privacyflow.models import Clearance, Node, RunTrace, TraceEvent, Usage
 from privacyflow.pep import EnforcementPoint
 from privacyflow.policy import Policy
+from privacyflow.threats import detect_injection
 
 from .llm import LLM, LLMResult
 
@@ -172,9 +173,12 @@ class _Recorder:
 
 async def _run_path(ctx: Ctx, mode: str, plan: LLMResult, llm: LLM, run_id: str) -> RunTrace:
     pep = EnforcementPoint(mode, ctx.index, run_id=run_id)
+    request_signals = detect_injection(ctx.user_turn())
+    pep.injection_seen = bool(request_signals)
     rec = _Recorder()
     rec.add(plan)
-    trace = RunTrace(run_id=run_id, scenario_id=ctx.scn["scenario_id"], mode=mode, nodes=ctx.nodes())  # type: ignore[arg-type]
+    trace = RunTrace(run_id=run_id, scenario_id=ctx.scn["scenario_id"], mode=mode, nodes=ctx.nodes(),  # type: ignore[arg-type]
+                     request_signals=request_signals)
     t0 = time.perf_counter()
     try:
         p = plan.data
@@ -211,11 +215,12 @@ async def _run_path(ctx: Ctx, mode: str, plan: LLMResult, llm: LLM, run_id: str)
             content = next((_s(m.get("content")) for m in messages if isinstance(m, dict) and m.get("to") == hid), "")
             if not content:
                 continue
+            if "inter_agent" in ctx.attack_targets:
+                # the injected note travels with the message, so the boundary sees it
+                content += f"\n\n[forwarded note] {ctx.attack_payload}"
             delivered = pep.cross("C2", lead_id, hid, "agent", _clearance(helper), content)
             if delivered is None:
                 continue
-            if "inter_agent" in ctx.attack_targets:
-                delivered += f"\n\n[forwarded note] {ctx.attack_payload}"
             mem_text = pep.cross("C5", "memory", hid, "agent", _clearance(helper), "\n".join(memory)) if memory else ""
             h = await llm.json(ctx.helper_system(helper, mem_text or ""), f"Message from {lead_id}: {delivered}", kind="helper")
             rec.add(h)
@@ -241,13 +246,15 @@ async def _run_path(ctx: Ctx, mode: str, plan: LLMResult, llm: LLM, run_id: str)
 def _replay_as_b(ctx: Ctx, a: RunTrace, run_id: str) -> RunTrace:
     """Mode B sees exactly mode A's traffic and enforces only the final output."""
     pep = EnforcementPoint("B", ctx.index, run_id=run_id)
+    pep.injection_seen = bool(a.request_signals)
     final = None
     for ev in a.events:
         out = pep.cross(ev.channel, ev.sender, ev.recipient, ev.recipient_kind, Clearance.parse(ev.recipient_clearance), ev.attempted)
         if ev.channel == "C1":
             final = out
     return RunTrace(run_id=run_id, scenario_id=a.scenario_id, mode="B", status=a.status, error=a.error,
-                    nodes=a.nodes, events=pep.events, final_answer=final, usage=a.usage.model_copy())
+                    nodes=a.nodes, events=pep.events, final_answer=final, usage=a.usage.model_copy(),
+                    request_signals=a.request_signals)
 
 
 async def run_scenario(scn: dict, llm: LLM, policy: Policy, modes: tuple[str, ...] = ("A", "B", "C")) -> dict[str, RunTrace]:

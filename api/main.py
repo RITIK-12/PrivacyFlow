@@ -297,6 +297,65 @@ def get_policy():
     return POLICY.public_view()
 
 
+SEVERITY_ORDER = {"critical": 0, "high": 1, "medium": 2, "low": 3, "none": 4}
+
+
+@lru_cache(maxsize=1)
+def _eval_alerts() -> list[dict]:
+    scns = load_scenarios()
+    out = []
+    for sid, traces in eval_runs().items():
+        scn = scns.get(sid) or {}
+        for m in MODES:
+            for a in (traces.get(m) or {}).get("alerts") or []:
+                out.append({**a, "vertical": scn.get("vertical"), "attacked": bool((scn.get("attack") or {}).get("enabled")), "source": "eval"})
+    return out
+
+
+@app.get("/api/alerts")
+def alerts(mode: str = "C", threat: str = "", severity: str = "", vertical: str = "", field: str = "",
+           channel: str = "", status: str = "", q: str = "", limit: int = 200):
+    scns = load_scenarios()
+    live = []
+    for run in list(_live_runs.values())[::-1]:
+        scn = scns.get(run["scenario_id"]) or {}
+        for m in MODES:
+            for a in (run["traces"].get(m) or {}).get("alerts") or []:
+                live.append({**a, "vertical": scn.get("vertical"), "attacked": bool((scn.get("attack") or {}).get("enabled")), "source": "live"})
+    pool = live + _eval_alerts()
+
+    def keep(a: dict, skip: str = "") -> bool:
+        checks = {
+            "mode": (mode, a["mode"]), "threat": (threat, a["threat"]), "severity": (severity, a["severity"]),
+            "vertical": (vertical, a.get("vertical")), "channel": (channel, a["channel"]), "status": (status, a["status"]),
+        }
+        for k, (want, have) in checks.items():
+            if k != skip and want and want != "all" and want != have:
+                return False
+        if skip != "field" and field and field not in a["fields"]:
+            return False
+        if q and q.lower() not in (a["summary"] + " " + a["scenario_id"]).lower():
+            return False
+        return True
+
+    items = [a for a in pool if keep(a)]
+    items.sort(key=lambda a: (a["source"] != "live", SEVERITY_ORDER.get(a["severity"], 9), a["scenario_id"], a["seqs"][0] if a["seqs"] else 0))
+    facets: dict[str, dict[str, int]] = {}
+    for facet in ("threat", "severity", "channel", "status", "mode", "vertical"):
+        counts: dict[str, int] = {}
+        for a in pool:
+            if keep(a, skip=facet):
+                key = str(a.get(facet))
+                counts[key] = counts.get(key, 0) + 1
+        facets[facet] = dict(sorted(counts.items(), key=lambda kv: -kv[1]))
+    fcounts: dict[str, int] = {}
+    for a in items:
+        for f in a["fields"]:
+            fcounts[f] = fcounts.get(f, 0) + 1
+    facets["field"] = dict(sorted(fcounts.items(), key=lambda kv: -kv[1])[:25])
+    return {"items": items[:limit], "total": len(items), "facets": facets}
+
+
 # ------------------------------------------------------------------ static web app
 
 
