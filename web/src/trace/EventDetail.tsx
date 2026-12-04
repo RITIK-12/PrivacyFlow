@@ -9,7 +9,7 @@ import { eventOutcome, nodeById, ruleMeta } from "./model";
 const TONE: Record<string, string> = {
   clean: "text-clean ring-clean/35 bg-clean-soft",
   redact: "text-redact ring-redact/40 bg-redact-soft",
-  cap: "text-[#9cc2ff] ring-[#9cc2ff]/40 bg-[#9cc2ff]/10",
+  cap: "text-cap ring-cap/40 bg-cap-soft",
   leak: "text-leak ring-leak/40 bg-leak-soft",
   neutral: "text-muted ring-line-strong bg-white/[0.03]",
 };
@@ -18,7 +18,7 @@ export function RuleChip({ rule }: { rule: string }) {
   const m = ruleMeta(rule);
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[12px] font-medium ring-1 ${TONE[m.tone]}`}
+      className={`chip inline-flex items-center gap-1.5 px-2.5 py-[3px] ring-1 ${TONE[m.tone]}`}
       title={m.help}
     >
       {m.tone === "cap" && (
@@ -49,7 +49,7 @@ export function EventDetail({
 
   if (!event) {
     return (
-      <div className="flex h-full min-h-[240px] items-center justify-center rounded-xl border border-dashed border-line-strong p-6 text-center text-[14px] text-muted">
+      <div className="flex h-full min-h-[240px] items-center justify-center rounded-[18px] border border-dashed border-line-strong p-6 text-center text-[14px] text-muted">
         Select an edge in the graph or an event in the timeline to see what crossed that boundary.
       </div>
     );
@@ -186,7 +186,7 @@ export function EventDetail({
               <p className="select-none text-[15px] leading-[1.75] text-ink/25 blur-[2.5px]" aria-hidden="true">
                 {renderPreview(event.preview_attempted, { variant: "paper" })}
               </p>
-              <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 -rotate-[5deg] rounded border-[2.5px] border-[#c8142f] px-3 py-1 font-sans text-[17px] font-bold text-[#c8142f]">
+              <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 -rotate-[5deg] rounded border-[2.5px] border-[#a32a1c] px-3 py-1 font-sans text-[17px] font-bold text-[#a32a1c]">
                 Not delivered
               </span>
             </div>

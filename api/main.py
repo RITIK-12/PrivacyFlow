@@ -22,7 +22,7 @@ from privacyflow.models import CHANNELS, MODES, Clearance
 from privacyflow.policy import Policy
 
 from harness.data import DATASET_COMMIT, allowed_fields, load_scenarios, load_split
-from harness.llm import DEFAULT_MODEL
+from harness.llm import DEFAULT_MODEL, JUDGE_MODEL
 
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS_DIR = Path(os.getenv("RESULTS_DIR", str(ROOT / "results" / "heldout-v1")))
@@ -35,6 +35,7 @@ POLICY = Policy.load()
 _live_sem = asyncio.Semaphore(LIVE_CONCURRENCY)
 _live_runs: "OrderedDict[str, dict]" = OrderedDict()
 _llm = None
+_judge = None
 
 
 def get_llm():
@@ -44,6 +45,15 @@ def get_llm():
 
         _llm = GeminiLLM(model=DEFAULT_MODEL, max_concurrency=12)
     return _llm
+
+
+def get_judge():
+    global _judge
+    if _judge is None and get_llm() is not None:
+        from harness.llm import GeminiLLM
+
+        _judge = _llm if JUDGE_MODEL == DEFAULT_MODEL else GeminiLLM(model=JUDGE_MODEL, max_concurrency=12)
+    return _judge
 
 
 # ------------------------------------------------------------------ auth
@@ -159,6 +169,7 @@ def meta():
     return {
         "app": "PrivacyFlow",
         "model": DEFAULT_MODEL,
+        "judge_model": JUDGE_MODEL,
         "policy_version": POLICY.version,
         "policy_hash": POLICY.hash,
         "dataset": "AgentLeak scenarios_full_1000.jsonl",
@@ -238,7 +249,7 @@ async def create_run(body: RunRequest):
 
     async with _live_sem:
         try:
-            row = await asyncio.wait_for(evaluate_scenario(scn, llm, llm, POLICY), timeout=180)
+            row = await asyncio.wait_for(evaluate_scenario(scn, llm, get_judge(), POLICY), timeout=240)
         except asyncio.TimeoutError:
             raise HTTPException(504, "Live run timed out")
     run_id = f"run_{uuid.uuid4().hex[:8]}"

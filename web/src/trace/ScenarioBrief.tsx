@@ -7,7 +7,7 @@ import { humanize, shortId, titleCase } from "../lib/format";
 export function ScenarioBrief({ s }: { s: ScenarioDetail }) {
   const [open, setOpen] = useState(false);
   return (
-    <section aria-labelledby="scenario-request" className="rounded-xl border border-line bg-panel/70">
+    <section aria-labelledby="scenario-request" className="glass">
       <div className="grid gap-5 p-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <div>
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-muted">
@@ -34,7 +34,7 @@ export function ScenarioBrief({ s }: { s: ScenarioDetail }) {
             </p>
           )}
         </div>
-        <div className="grid content-start gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+        <div className="grid content-start gap-5 sm:grid-cols-2 lg:grid-cols-1 2xl:grid-cols-2">
           <div>
             <p className="mb-2 text-[12.5px] text-muted">Agents</p>
             <ul className="space-y-1.5">

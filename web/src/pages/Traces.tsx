@@ -133,8 +133,8 @@ export function Traces({ meta, metaError, scenarioId }: { meta: Meta | null; met
   const busy = state.kind === "live" || state.kind === "loading-eval";
 
   return (
-    <div className="mx-auto grid max-w-[1560px] gap-5 px-4 py-5 sm:px-6 xl:grid-cols-[312px_minmax(0,1fr)]">
-      <aside className="overflow-hidden rounded-xl border border-line bg-panel/60 xl:sticky xl:top-[72px] xl:h-[calc(100vh-88px)]">
+    <div className="mx-auto grid max-w-[1560px] gap-6 px-4 pb-6 pt-8 sm:px-6 xl:grid-cols-[312px_minmax(0,1fr)]">
+      <aside className="glass overflow-hidden xl:sticky xl:top-[88px] xl:h-[calc(100vh-104px)]">
         <details className="group xl:hidden">
           <summary className="cursor-pointer list-none px-4 py-3 text-[14px] font-medium">
             Choose a scenario <span className="text-muted">({list.data?.total ?? 0} held-out)</span>
@@ -171,7 +171,7 @@ export function Traces({ meta, metaError, scenarioId }: { meta: Meta | null; met
       <div className="min-w-0 space-y-4">
         {metaError && <ErrorBlock title="The PrivacyFlow API is not responding" detail={metaError.message} />}
         {!selectedId && !list.loading && (
-          <div className="rounded-xl border border-dashed border-line-strong p-10 text-center text-muted">
+          <div className="rounded-[18px] border border-dashed border-line-strong p-10 text-center text-muted">
             Pick a held-out scenario on the left to see how data moves between its agents.
           </div>
         )}
@@ -187,7 +187,7 @@ export function Traces({ meta, metaError, scenarioId }: { meta: Meta | null; met
                 onClick={() => runLive(selectedId)}
                 disabled={!liveEnabled || busy}
                 title={liveEnabled ? "Run this scenario on Gemini now" : "Live runs are disabled on this server"}
-                className="inline-flex items-center gap-2 rounded-lg bg-text px-3.5 py-2 text-[13.5px] font-semibold text-night transition-colors hover:bg-white disabled:cursor-not-allowed disabled:opacity-40"
+                className="btn-primary px-4 py-2 text-[14px] disabled:cursor-not-allowed disabled:opacity-40"
               >
                 {state.kind === "live" ? <Spinner size={14} /> : <IconPlay size={14} />}
                 {state.kind === "live" ? "Running live" : "Run live"}
@@ -196,13 +196,13 @@ export function Traces({ meta, metaError, scenarioId }: { meta: Meta | null; met
                 type="button"
                 onClick={() => loadEval(selectedId)}
                 disabled={busy}
-                className="inline-flex items-center gap-2 rounded-lg border border-line-strong px-3.5 py-2 text-[13.5px] text-text transition-colors hover:bg-panel disabled:opacity-40"
+                className="btn-glass px-4 py-2 text-[14px] disabled:opacity-40"
               >
                 <IconReplay size={14} />
                 Replay evaluation run
               </button>
               {run && (
-                <span className="text-[12.5px] text-faint">
+                <span className="font-mono text-[11.5px] text-faint">
                   Showing {run.source === "live" ? "a live run" : "the stored evaluation run"}
                 </span>
               )}
@@ -214,7 +214,7 @@ export function Traces({ meta, metaError, scenarioId }: { meta: Meta | null; met
         {state.kind === "live" && <LiveProgress startedAt={state.startedAt} />}
         {state.kind === "loading-eval" && <LoadingBlock label="Loading the stored evaluation run" />}
         {state.kind === "no-eval" && (
-          <div className="rounded-xl border border-line bg-panel/70 p-6">
+          <div className="glass p-6">
             <p className="font-medium">No stored evaluation run for this scenario yet</p>
             <p className="mt-1 text-[14px] text-muted">
               {liveEnabled
@@ -228,11 +228,11 @@ export function Traces({ meta, metaError, scenarioId }: { meta: Meta | null; met
         {trace && state.kind !== "live" && (
           <>
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <h2 className="text-[17px] font-semibold">{trace.mode_name}</h2>
+              <h2 className="h3">{trace.mode_name}</h2>
               <p className="text-[13.5px] text-muted">{MODE_BLURB[trace.mode]}</p>
             </div>
             <ScoreStrip trace={trace} />
-            <div className="relative h-[440px] overflow-hidden rounded-xl border border-line bg-[radial-gradient(circle_at_1px_1px,#2b3752_1px,transparent_0)] [background-size:22px_22px] sm:h-[560px]">
+            <div className="glass relative h-[440px] overflow-hidden bg-[radial-gradient(circle_at_1px_1px,rgba(255,255,255,0.07)_1px,transparent_0)] [background-size:24px_24px] sm:h-[560px]">
               <TraceGraph
                 key={`${run?.run_id}-${trace.scenario_id}`}
                 trace={trace}
@@ -240,10 +240,10 @@ export function Traces({ meta, metaError, scenarioId }: { meta: Meta | null; met
                 onSelectEdge={onSelectEdge}
                 showGhosts={trace.mode !== "C"}
               />
-              <Legend />
             </div>
+            <Legend />
             <div className="grid items-start gap-4 min-[1200px]:grid-cols-[minmax(0,1fr)_minmax(0,460px)]">
-              <div className="overflow-hidden rounded-xl border border-line bg-panel/60">
+              <div className="glass overflow-hidden">
                 <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
                   <p className="text-[13.5px] font-medium">Boundary crossings</p>
                   <p className="text-[12px] text-faint tabular">{trace.events.length} events</p>
@@ -252,7 +252,7 @@ export function Traces({ meta, metaError, scenarioId }: { meta: Meta | null; met
                   <Timeline trace={trace} selectedSeq={seq} onSelect={setSeq} />
                 </div>
               </div>
-              <aside className="min-w-0 rounded-xl border border-line bg-panel/60 p-4" aria-label="Selected boundary crossing">
+              <aside className="min-w-0 glass p-4" aria-label="Selected boundary crossing">
                 <EventDetail trace={trace} event={event} siblings={siblings} onSelect={setSeq} />
               </aside>
             </div>
@@ -268,13 +268,13 @@ export function Traces({ meta, metaError, scenarioId }: { meta: Meta | null; met
 
 function Legend() {
   const items: [string, string, string | undefined][] = [
-    ["Unauthorized value delivered", "#ff5c70", "7 6"],
-    ["Blocked", "#ff5c70", "3 6"],
-    ["Redacted", "#f2b23e", undefined],
-    ["Allowed", "#47c29b", undefined],
+    ["Unauthorized value delivered", "#e5534b", "7 6"],
+    ["Blocked", "#e5534b", "3 6"],
+    ["Redacted", "#d9a441", undefined],
+    ["Allowed", "#7fb08a", undefined],
   ];
   return (
-    <div className="pointer-events-none absolute right-3 top-3 flex max-w-[calc(100%-24px)] flex-wrap justify-end gap-x-4 gap-y-1 rounded-lg bg-night/80 px-3 py-2 text-[11.5px] text-muted ring-1 ring-line backdrop-blur">
+    <div className="-mt-1 flex flex-wrap gap-x-5 gap-y-1.5 px-2 font-mono text-[10.5px] tracking-[0.04em] text-muted">
       {items.map(([label, color, dash]) => (
         <span key={label} className="inline-flex items-center gap-1.5">
           <svg width="22" height="6" aria-hidden="true">

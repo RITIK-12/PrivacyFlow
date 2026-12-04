@@ -16,8 +16,15 @@ variable "image" {
 }
 
 variable "gemini_model" {
-  type    = string
-  default = "gemini-2.5-flash"
+  type        = string
+  default     = "gemini-3.8-flash"
+  description = "Model for the agents in live runs"
+}
+
+variable "judge_model" {
+  type        = string
+  default     = "gemini-4-neon"
+  description = "Model for the blinded judge in live runs"
 }
 
 variable "gemini_api_key" {

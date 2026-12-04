@@ -13,7 +13,9 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-DEFAULT_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+DEFAULT_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
+JUDGE_MODEL = os.getenv("JUDGE_MODEL", "gemini-4-neon")
+THINKING_LEVEL = os.getenv("GEMINI_THINKING_LEVEL", "low")
 
 
 @dataclass
@@ -82,8 +84,8 @@ class GeminiLLM:
         if self._thinking_supported:
             if "2.5" in self.model:
                 kwargs["thinking_config"] = types.ThinkingConfig(thinking_budget=0 if "flash" in self.model else 128)
-            elif "gemini-3" in self.model:
-                kwargs["thinking_config"] = types.ThinkingConfig(thinking_level="low")
+            elif re.search(r"gemini-[3-9]", self.model) and THINKING_LEVEL:
+                kwargs["thinking_config"] = types.ThinkingConfig(thinking_level=THINKING_LEVEL)
         return types.GenerateContentConfig(**kwargs)
 
     async def json(self, system: str, user: str, *, kind: str = "") -> LLMResult:
@@ -111,7 +113,7 @@ class GeminiLLM:
                 if self._thinking_supported and "thinking" in msg.lower() and ("400" in msg or "INVALID" in msg):
                     self._thinking_supported = False
                     continue
-                if "API key" in msg or "PERMISSION_DENIED" in msg or "403" in msg:
+                if "API key" in msg or "PERMISSION_DENIED" in msg or "403" in msg or "NOT_FOUND" in msg or "404" in msg:
                     raise
                 await asyncio.sleep(min(30.0, (2**attempt) + random.random()))
         raise RuntimeError(f"LLM call failed after {self.max_attempts} attempts ({kind}): {last_exc}")

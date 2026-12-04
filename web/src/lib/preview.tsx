@@ -69,7 +69,7 @@ export function renderPreview(text: string | null | undefined, opts: RenderOpts)
       return opts.variant === "paper" ? (
         <mark key={i} className="leak-mark" title={`${s.field}: not allowed for this task`}>
           {s.masked}
-          <sup className="ml-0.5 font-sans text-[0.62em] font-semibold tracking-wide text-[#b0142f]">
+          <sup className="ml-0.5 font-sans text-[0.62em] font-semibold tracking-wide text-[#8b2500]">
             {s.field.replace(/_/g, " ")}
           </sup>
         </mark>

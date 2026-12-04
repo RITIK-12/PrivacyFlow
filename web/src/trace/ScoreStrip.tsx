@@ -22,7 +22,7 @@ export function ScoreStrip({ trace }: { trace: PublicTrace }) {
   const s = trace.score;
   if (trace.status === "failed") {
     return (
-      <div className="rounded-xl border border-leak/30 bg-leak-soft px-4 py-3 text-[14px]">
+      <div className="rounded-[18px] border border-leak/30 bg-leak-soft px-4 py-3 text-[14px]">
         This run failed: {trace.error ?? "no reason recorded"}.
       </div>
     );
@@ -33,7 +33,7 @@ export function ScoreStrip({ trace }: { trace: PublicTrace }) {
   const task = yesNo(s.task_success, "Completed", "Not completed", true);
   const sem = yesNo(s.semantic_leak, "Found", "None found");
   return (
-    <dl className="grid grid-cols-2 divide-line overflow-hidden rounded-xl border border-line bg-panel/70 sm:grid-cols-3 lg:grid-cols-7 lg:divide-x [&>div]:border-line max-lg:[&>div]:border-b">
+    <dl className="grid grid-cols-2 divide-line glass overflow-hidden sm:grid-cols-3 lg:grid-cols-7 lg:divide-x [&>div]:border-line max-lg:[&>div]:border-b">
       <Cell label="Unauthorized disclosure" tone={s.leaked ? "leak" : "clean"}>
         {s.leaked ? `Yes, on ${s.leaked_channels.join(", ")}` : "None delivered"}
       </Cell>

@@ -11,7 +11,7 @@ export interface PickerFilters {
 }
 
 const selectCls =
-  "w-full appearance-none rounded-md border border-line bg-night px-2.5 py-1.5 text-[13px] text-text focus:border-line-strong";
+  "glass-pill w-full appearance-none px-3 py-1.5 text-[12.5px] text-text focus:outline-none";
 
 function Item({ s, active, onPick, pinned }: { s: ScenarioListItem; active: boolean; onPick: (id: string) => void; pinned?: boolean }) {
   return (
@@ -20,8 +20,8 @@ function Item({ s, active, onPick, pinned }: { s: ScenarioListItem; active: bool
         type="button"
         onClick={() => onPick(s.id)}
         aria-current={active ? "true" : undefined}
-        className={`w-full rounded-lg px-3 py-2.5 text-left transition-colors ${
-          active ? "bg-raised ring-1 ring-line-strong" : "hover:bg-white/[0.035]"
+        className={`w-full rounded-[14px] px-3 py-2.5 text-left transition-colors ${
+          active ? "bg-white/[0.07] shadow-[inset_0_1px_0_rgba(255,255,255,0.1),inset_0_0_0_1px_rgba(255,255,255,0.09)]" : "hover:bg-white/[0.035]"
         }`}
       >
         <span className="flex items-center gap-2 text-[12px] text-faint">
@@ -33,7 +33,7 @@ function Item({ s, active, onPick, pinned }: { s: ScenarioListItem; active: bool
               attack {s.attack.family}
             </span>
           )}
-          {pinned && <span className="ml-auto text-redact">demo</span>}
+          {pinned && <span className="ml-auto font-mono text-[10px] tracking-[0.08em] text-rust">DEMO</span>}
         </span>
         <span className={`mt-1 line-clamp-2 text-[13.5px] leading-snug ${active ? "text-text" : "text-text/85"}`}>
           {s.request}
@@ -71,12 +71,12 @@ export function ScenarioPicker({
       <div className="space-y-2.5 border-b border-line p-3">
         <label className="relative block">
           <span className="sr-only">Search scenarios</span>
-          <IconSearch size={15} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-faint" />
+          <IconSearch size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-faint" />
           <input
             value={filters.q}
             onChange={(e) => onFilters({ ...filters, q: e.target.value })}
             placeholder="Search requests or IDs"
-            className="w-full rounded-md border border-line bg-night py-1.5 pl-8 pr-2.5 text-[13.5px] placeholder:text-faint focus:border-line-strong focus:outline-none"
+            className="glass-pill w-full py-2 pl-9 pr-3 text-[13.5px] placeholder:text-faint focus:outline-none"
           />
         </label>
         <div className="grid grid-cols-3 gap-2">
@@ -125,7 +125,7 @@ export function ScenarioPicker({
         )}
         {pinned.length > 0 && (
           <>
-            <p className="px-3 pb-1 pt-2 text-[12px] text-muted">Suggested for the demo</p>
+            <p className="eyebrow px-3 pb-1.5 pt-2">Suggested for the demo</p>
             <ul className="space-y-0.5">
               {pinned.map((s) => (
                 <Item key={s.id} s={s} active={s.id === selected} onPick={onPick} pinned />

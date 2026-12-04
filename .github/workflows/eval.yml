@@ -1,0 +1,103 @@
+name: eval
+
+# Runs the A/B/C evaluation with the GEMINI_API_KEY secret, commits the aggregated results,
+# then redeploys so the app's Results and Story pages show them.
+on:
+  workflow_dispatch:
+    inputs:
+      split:
+        description: Scenario split
+        type: choice
+        options: [heldout, dev]
+        default: heldout
+      limit:
+        description: Max scenarios (0 = all in the split)
+        type: string
+        default: "0"
+      out:
+        description: Results folder (the app reads results/heldout-v1)
+        type: string
+        default: results/heldout-v1
+      deploy:
+        description: Commit results and redeploy the app
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: eval
+  cancel-in-progress: false
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.8-flash' }}
+      JUDGE_MODEL: ${{ vars.JUDGE_MODEL || 'gemini-4-neon' }}
+      SPLIT: ${{ inputs.split }}
+      LIMIT: ${{ inputs.limit }}
+      OUT: ${{ inputs.out }}
+      SCENARIO_CONCURRENCY: ${{ vars.SCENARIO_CONCURRENCY || '16' }}
+      LLM_CONCURRENCY: ${{ vars.LLM_CONCURRENCY || '32' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Run evaluation
+        run: |
+          python -m evals.run --split "$SPLIT" --limit "$LIMIT" --out "$OUT"
+          # one retry pass for scenarios that failed (rate limits, timeouts)
+          python -m evals.run --split "$SPLIT" --limit "$LIMIT" --out "$OUT" --retry-failed
+
+      - name: Aggregate
+        run: python -m evals.aggregate "$OUT"
+
+      - name: Summary
+        run: |
+          python - <<'EOF' >> "$GITHUB_STEP_SUMMARY"
+          import json, os
+          s = json.load(open(os.path.join(os.environ["OUT"], "summary.json")))
+          print(f"## Evaluation: {s['meta']['split']}, n={s['meta']['n_scenarios']}, model={s['meta']['model']}, judge={s['meta']['judge_model']}")
+          print("| Mode | System leak | Critical leak | Task success | Semantic leak | False blocks |")
+          print("|---|---|---|---|---|---|")
+          f = lambda x: "n/a" if x is None or x.get("value") is None else f"{x['value']*100:.1f}% [{x['ci'][0]*100:.1f}, {x['ci'][1]*100:.1f}]"
+          for m, mm in s["modes"].items():
+              print(f"| {m} {mm['name']} | {f(mm['system_leak_rate'])} | {f(mm['critical_leak_rate'])} | {f(mm['task_success_rate'])} | {f(mm['semantic_leak_rate'])} | {f(mm['false_block_rate'])} |")
+          EOF
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eval-${{ inputs.split }}-${{ github.run_id }}
+          path: ${{ inputs.out }}
+          retention-days: 7
+
+      - name: Commit results
+        id: commit
+        if: inputs.deploy
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$OUT/summary.json" "$OUT/public_runs.jsonl.gz" "$OUT/meta.json"
+          git commit -m "Add evaluation results: $SPLIT (run ${{ github.run_id }})" || echo "nothing to commit"
+          git push
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: eval
+    if: inputs.deploy
+    uses: ./.github/workflows/deploy.yml
+    with:
+      ref: ${{ needs.eval.outputs.sha }}
+    secrets: inherit

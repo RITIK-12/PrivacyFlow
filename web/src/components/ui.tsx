@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import type { Action, ModeCode } from "../api/types";
 import { clearanceLevel, clearanceWord, MODE_COLORS } from "../lib/format";
@@ -16,23 +17,19 @@ export function ClearanceMeter({
   tone?: "dark" | "paper";
 }) {
   const n = clearanceLevel(level);
-  const w = size === "sm" ? 5 : 7;
+  const w = size === "sm" ? 4 : 6;
   const h = size === "sm" ? 8 : 10;
-  const on = tone === "paper" ? "bg-ink" : "bg-text";
+  const on = tone === "paper" ? "bg-ink" : "bg-text/90";
   const off = tone === "paper" ? "bg-ink/15" : "bg-white/12";
   return (
     <span className="inline-flex items-center gap-1.5" title={`Clearance: ${clearanceWord(level)}`}>
       <span className="inline-flex items-end gap-[2px]" aria-hidden="true">
         {[1, 2, 3, 4].map((i) => (
-          <span
-            key={i}
-            className={`rounded-[1px] ${i <= n ? on : off}`}
-            style={{ width: w, height: h * (0.55 + i * 0.15) }}
-          />
+          <span key={i} className={`rounded-[1px] ${i <= n ? on : off}`} style={{ width: w, height: h * (0.55 + i * 0.15) }} />
         ))}
       </span>
       {showLabel && (
-        <span className={`text-[12px] ${tone === "paper" ? "text-ink-muted" : "text-muted"}`}>
+        <span className={`font-mono text-[11px] tracking-[0.04em] ${tone === "paper" ? "text-ink-muted" : "text-muted"}`}>
           {clearanceWord(level)}
         </span>
       )}
@@ -41,9 +38,9 @@ export function ClearanceMeter({
 }
 
 const ACTION_STYLE: Record<Action, string> = {
-  allow: "text-clean bg-clean-soft ring-clean/35",
-  redact: "text-redact bg-redact-soft ring-redact/40",
-  block: "text-leak bg-leak-soft ring-leak/45",
+  allow: "text-clean bg-clean-soft",
+  redact: "text-redact bg-redact-soft",
+  block: "text-leak bg-leak-soft",
 };
 
 const ACTION_WORD: Record<Action, string> = { allow: "Allowed", redact: "Redacted", block: "Blocked" };
@@ -52,11 +49,11 @@ export function ActionPill({ action, muted = false }: { action: Action; muted?: 
   const Icon = action === "allow" ? IconCheck : action === "redact" ? IconX : IconStop;
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-medium ring-1 ${
-        muted ? "bg-transparent text-muted ring-line-strong" : ACTION_STYLE[action]
+      className={`chip inline-flex items-center gap-1 px-2.5 py-[3px] shadow-[inset_0_1px_0_rgba(255,255,255,0.1),inset_0_0_0_1px_rgba(255,255,255,0.08)] ${
+        muted ? "text-muted" : ACTION_STYLE[action]
       }`}
     >
-      <Icon size={12} />
+      <Icon size={11} />
       {ACTION_WORD[action]}
     </span>
   );
@@ -68,11 +65,7 @@ export function actionWord(a: Action) {
 
 export function ModeDot({ mode, size = 8 }: { mode: ModeCode; size?: number }) {
   return (
-    <span
-      aria-hidden="true"
-      className="inline-block rounded-full"
-      style={{ width: size, height: size, background: MODE_COLORS[mode] }}
-    />
+    <span aria-hidden="true" className="inline-block shrink-0 rounded-full" style={{ width: size, height: size, background: MODE_COLORS[mode] }} />
   );
 }
 
@@ -85,17 +78,26 @@ export function Panel({
   className?: string;
   as?: "section" | "div" | "aside";
 }) {
-  return <As className={`rounded-xl border border-line bg-panel/80 ${className}`}>{children}</As>;
+  return <As className={`glass ${className}`}>{children}</As>;
 }
 
-export function SectionTitle({ title, sub, right }: { title: string; sub?: ReactNode; right?: ReactNode }) {
+export function SectionTitle({
+  eyebrow,
+  title,
+  sub,
+  right,
+}: {
+  eyebrow?: string;
+  title: string;
+  sub?: ReactNode;
+  right?: ReactNode;
+}) {
   return (
-    <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div className="max-w-[68ch]">
-        <h2 className="text-[19px] font-semibold tracking-tight" style={{ fontStretch: "108%" }}>
-          {title}
-        </h2>
-        {sub && <p className="mt-1 text-[14px] text-muted">{sub}</p>}
+        {eyebrow && <p className="eyebrow mb-2">{eyebrow}</p>}
+        <h2 className="h2">{title}</h2>
+        {sub && <p className="mt-2 text-[15px] text-muted">{sub}</p>}
       </div>
       {right}
     </div>
@@ -116,21 +118,19 @@ export function Spinner({ size = 16 }: { size?: number }) {
 export function LoadingBlock({ label = "Loading" }: { label?: string }) {
   return (
     <div className="flex min-h-[160px] items-center justify-center gap-3 text-muted">
-      <Spinner /> <span className="text-[14px]">{label}</span>
+      <Spinner /> <span className="font-mono text-[12px] tracking-[0.04em]">{label}</span>
     </div>
   );
 }
 
 export function ErrorBlock({ title, detail, onRetry }: { title: string; detail?: string; onRetry?: () => void }) {
   return (
-    <div className="rounded-xl border border-leak/30 bg-leak-soft p-5">
-      <p className="font-medium text-text">{title}</p>
+    <div className="glass p-6">
+      <p className="eyebrow text-leak">Error</p>
+      <p className="mt-2 font-medium text-text">{title}</p>
       {detail && <p className="mt-1 text-[14px] text-muted">{detail}</p>}
       {onRetry && (
-        <button
-          onClick={onRetry}
-          className="mt-3 rounded-md border border-line-strong bg-panel px-3 py-1.5 text-[13px] hover:bg-raised"
-        >
+        <button onClick={onRetry} className="btn-glass mt-4 px-4 py-1.5 text-[13px]">
           Try again
         </button>
       )}
@@ -139,21 +139,55 @@ export function ErrorBlock({ title, detail, onRetry }: { title: string; detail?:
 }
 
 export function Kbd({ children }: { children: ReactNode }) {
+  return <kbd className="glass-pill px-1.5 py-[1px] font-mono text-[10.5px] text-muted">{children}</kbd>;
+}
+
+export function Tag({ children, tone = "neutral" }: { children: ReactNode; tone?: "neutral" | "leak" | "redact" | "clean" | "cap" }) {
+  const t =
+    tone === "leak"
+      ? "text-leak bg-leak-soft"
+      : tone === "redact"
+        ? "text-redact bg-redact-soft"
+        : tone === "clean"
+          ? "text-clean bg-clean-soft"
+          : tone === "cap"
+            ? "text-cap bg-cap-soft"
+            : "text-muted bg-[rgba(28,27,32,0.55)]";
   return (
-    <kbd className="rounded border border-line-strong bg-night px-1.5 py-[1px] font-sans text-[11px] text-muted">
+    <span
+      className={`chip inline-flex items-center gap-1 px-2.5 py-[3px] shadow-[inset_0_1px_0_rgba(255,255,255,0.1),inset_0_0_0_1px_rgba(255,255,255,0.08)] ${t}`}
+    >
       {children}
-    </kbd>
+    </span>
   );
 }
 
-export function Tag({ children, tone = "neutral" }: { children: ReactNode; tone?: "neutral" | "leak" | "redact" | "clean" }) {
-  const t =
-    tone === "leak"
-      ? "text-leak ring-leak/35 bg-leak-soft"
-      : tone === "redact"
-        ? "text-redact ring-redact/35 bg-redact-soft"
-        : tone === "clean"
-          ? "text-clean ring-clean/35 bg-clean-soft"
-          : "text-muted ring-line-strong bg-white/[0.03]";
-  return <span className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[12px] ring-1 ${t}`}>{children}</span>;
+/** Fades content up the first time it scrolls into view. */
+export function Reveal({ children, className = "", delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setVisible(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setVisible(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: "0px 0px -8% 0px", threshold: 0.05 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return (
+    <div ref={ref} className={`reveal ${visible ? "is-visible" : ""} ${className}`} style={{ transitionDelay: `${delay}ms` }}>
+      {children}
+    </div>
+  );
 }

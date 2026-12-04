@@ -19,7 +19,7 @@ export function LiveProgress({ startedAt }: { startedAt: number }) {
   const elapsed = (now - startedAt) / 1000;
   const current = STEPS.reduce((acc, s, i) => (elapsed >= s.at ? i : acc), 0);
   return (
-    <div className="rounded-xl border border-line bg-panel/80 p-6" role="status" aria-live="polite">
+    <div className="glass p-6" role="status" aria-live="polite">
       <div className="flex items-center justify-between gap-4">
         <div>
           <p className="text-[17px] font-semibold">Running this scenario live in all three configurations</p>

@@ -3,10 +3,10 @@ import type { Action, PublicEvent, PublicTrace, TraceNode } from "../api/types";
 export type Outcome = "leak" | "block" | "redact" | "allow";
 
 export const OUTCOME_COLOR: Record<Outcome, string> = {
-  leak: "#ff5c70",
-  block: "#ff5c70",
-  redact: "#f2b23e",
-  allow: "#47c29b",
+  leak: "#e5534b",
+  block: "#e5534b",
+  redact: "#d9a441",
+  allow: "#7fb08a",
 };
 
 export function eventOutcome(e: PublicEvent): Outcome {

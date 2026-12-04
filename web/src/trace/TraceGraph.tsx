@@ -49,17 +49,17 @@ function layout(nodes: TraceNode[]): Map<string, { x: number; y: number }> {
   pos.set("user", { x: 0, y: 0 });
   if (lead) pos.set(lead, { x: LX, y: 0 });
   helpers.forEach((h, i) => {
-    const spread = helpers.length === 1 ? [0] : helpers.map((_, j) => (j - (helpers.length - 1) / 2) * 190);
-    pos.set(h.id, { x: LX + 310, y: spread[i] });
+    const spread = helpers.length === 1 ? [0] : helpers.map((_, j) => (j - (helpers.length - 1) / 2) * 250);
+    pos.set(h.id, { x: LX + 360, y: spread[i] });
   });
   tools.forEach((t, i) => {
-    pos.set(t.id, { x: LX + (i - (tools.length - 1) / 2) * 200, y: -200 });
+    pos.set(t.id, { x: LX + (i - (tools.length - 1) / 2) * 200, y: helpers.length > 1 ? -250 : -200 });
   });
   const hasHelpers = helpers.length > 0;
-  const bottomY = hasHelpers ? 225 : 185;
+  const bottomY = hasHelpers ? (helpers.length > 1 ? 300 : 240) : 185;
   pos.set("log", { x: hasHelpers ? LX - 150 : LX - 200, y: bottomY });
   pos.set("memory", { x: hasHelpers ? LX + 155 : LX, y: bottomY });
-  pos.set("artifact", { x: hasHelpers ? LX + 420 : LX + 200, y: bottomY });
+  pos.set("artifact", { x: hasHelpers ? LX + 470 : LX + 200, y: bottomY });
   // Anything unexpected goes on a far-right column.
   let extra = 0;
   for (const n of nodes) {
@@ -77,25 +77,25 @@ const PFNodeView = memo(function PFNodeView({ data }: NodeProps<PFNode>) {
   const isAgent = node.kind === "agent";
   return (
     <div
-      className={`relative flex items-center gap-3 rounded-xl border px-3.5 transition-[opacity,border-color,box-shadow] duration-200 ${
-        active ? "border-text/70 shadow-[0_0_0_3px_rgba(230,235,245,0.10)]" : "border-line-strong"
-      } ${isAgent ? "bg-raised" : "bg-panel"}`}
+      className={`glass-sm relative flex items-center gap-3 px-3.5 transition-[opacity,box-shadow] duration-200 ${
+        active ? "!shadow-[0_12px_30px_-10px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.2),inset_0_0_0_1px_rgba(239,237,230,0.45)]" : ""
+      }`}
       style={{ width: s.w, height: s.h, opacity: dim ? 0.82 : 1 }}
     >
       <Handle type="target" position={Position.Top} className="pf-handle" />
       <Handle type="source" position={Position.Top} className="pf-handle" />
       <span
-        className={`grid shrink-0 place-items-center rounded-lg ${isAgent ? "h-10 w-10 bg-night text-text" : "h-8 w-8 bg-night/70 text-muted"}`}
+        className={`grid shrink-0 place-items-center rounded-full ${isAgent ? "h-10 w-10 bg-white/[0.07] text-text" : "h-8 w-8 bg-white/[0.05] text-muted"}`}
       >
         <KindIcon kind={node.kind} size={isAgent ? 20 : 16} />
       </span>
       <span className="min-w-0 flex-1">
-        <span className={`block truncate ${isAgent ? "text-[14.5px] font-semibold" : "text-[13px] font-medium"}`}>
+        <span className={`block truncate ${isAgent ? "font-serif text-[17px] font-semibold" : "text-[13px] font-medium"}`}>
           {node.label}
         </span>
         <span className="mt-1 flex items-center gap-2">
           <ClearanceMeter level={node.clearance} size="sm" />
-          {lead && <span className="text-[11px] text-faint">lead</span>}
+          {lead && <span className="font-mono text-[10px] tracking-[0.08em] text-faint">LEAD</span>}
         </span>
       </span>
     </div>
@@ -160,7 +160,7 @@ const PFEdgeView = memo(function PFEdgeView({ sourceX, sourceY, targetX, targetY
           aria-label={`${group.sender} to ${group.recipient}: ${group.channels.join(", ")}, ${group.outcome}`}
         >
           <span
-            className={`flex items-center gap-1.5 whitespace-nowrap rounded-md border bg-night px-1.5 py-[3px] text-[11px] font-semibold tabular ${
+            className={`flex items-center gap-1.5 whitespace-nowrap rounded-full border bg-[#1c1b20]/90 px-2 py-[2px] font-mono text-[10.5px] font-medium tracking-[0.04em] backdrop-blur ${
               selected ? "ring-2 ring-text/60" : ""
             }`}
             style={{ borderColor: color, color }}
@@ -173,7 +173,7 @@ const PFEdgeView = memo(function PFEdgeView({ sourceX, sourceY, targetX, targetY
             {showGhost && group.ghost && (
               <span
                 className="border-l pl-1.5 text-[10.5px] font-medium"
-                style={{ borderColor: "#3a4868", color: group.ghost === "block" ? "#ff8a99" : "#f2b23e" }}
+                style={{ borderColor: "rgba(255,255,255,0.18)", color: group.ghost === "block" ? "#e5534b" : "#d9a441" }}
                 title={`PrivacyFlow would ${group.ghost} this`}
               >
                 would {group.ghost}
@@ -245,7 +245,7 @@ export function TraceGraph({
             offset: reverse ? 26 : 0,
             selected: g.id === selectedEdge,
             dim: sel ? g.id !== sel.id : false,
-            showGhost: showGhosts,
+            showGhost: showGhosts && (groups.length <= 9 || g.id === selectedEdge),
             onSelect: onSelectEdge,
           },
         };

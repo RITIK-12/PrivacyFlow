@@ -4,10 +4,12 @@ on:
   push:
     branches: [main]
   workflow_dispatch: {}
-
-concurrency:
-  group: deploy-${{ github.ref }}
-  cancel-in-progress: false
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit to deploy (defaults to the triggering commit)
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -17,6 +19,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -36,6 +40,8 @@ jobs:
       TF_IN_AUTOMATION: "1"
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
 
       - id: auth
         uses: google-github-actions/auth@v2
@@ -75,10 +81,11 @@ jobs:
       - name: Build and push image
         run: |
           REPO="${REGION}-docker.pkg.dev/${PROJECT_ID}/privacyflow/app"
+          TAG="$(git rev-parse --short=12 HEAD)"
           gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
-          docker build -t "${REPO}:${GITHUB_SHA}" .
-          docker push "${REPO}:${GITHUB_SHA}"
-          DIGEST=$(gcloud artifacts docker images describe "${REPO}:${GITHUB_SHA}" --format='value(image_summary.digest)')
+          docker build -t "${REPO}:${TAG}" .
+          docker push "${REPO}:${TAG}"
+          DIGEST=$(gcloud artifacts docker images describe "${REPO}:${TAG}" --format='value(image_summary.digest)')
           echo "IMAGE_REF=${REPO}@${DIGEST}" >> "$GITHUB_ENV"
 
       - name: Terraform plan and apply
@@ -86,8 +93,11 @@ jobs:
         env:
           TF_VAR_gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
           TF_VAR_app_password: ${{ secrets.APP_PASSWORD }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          JUDGE_MODEL: ${{ vars.JUDGE_MODEL }}
         run: |
           export TF_VAR_project_id="${PROJECT_ID}" TF_VAR_region="${REGION}" TF_VAR_image="${IMAGE_REF}"
+          export TF_VAR_gemini_model="${GEMINI_MODEL:-gemini-3.8-flash}" TF_VAR_judge_model="${JUDGE_MODEL:-gemini-4-neon}"
           terraform plan -input=false -out=tfplan
           terraform apply -input=false -auto-approve tfplan
           echo "APP_URL=$(terraform output -raw url)" >> "$GITHUB_ENV"

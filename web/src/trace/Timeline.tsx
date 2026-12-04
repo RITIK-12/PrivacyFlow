@@ -30,7 +30,7 @@ export function Timeline({
               onClick={() => onSelect(e.seq)}
               aria-current={active ? "step" : undefined}
               className={`group grid w-full grid-cols-[34px_54px_minmax(0,1fr)_auto] items-center gap-3 border-l-2 px-3 py-2.5 text-left transition-colors ${
-                active ? "border-text bg-raised" : "border-transparent hover:bg-white/[0.03]"
+                active ? "border-rust bg-white/[0.06]" : "border-transparent hover:bg-white/[0.03]"
               }`}
             >
               <span className="text-[12px] text-faint tabular">{String(e.seq).padStart(2, "0")}</span>

@@ -129,10 +129,10 @@ export function Wordmark() {
   return (
     <span className="flex items-center gap-2.5">
       <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
-        <rect width="32" height="32" rx="8" fill="#212d45" />
-        <rect x="7" y="9" width="18" height="3" rx="1.5" fill="#E6EBF5" />
-        <rect x="7" y="15" width="11" height="3" rx="1.5" fill="#F2B23E" />
-        <rect x="7" y="21" width="15" height="3" rx="1.5" fill="#E6EBF5" />
+        <rect width="32" height="32" rx="8" fill="#2a282f" />
+        <rect x="7" y="9" width="18" height="3" rx="1.5" fill="#EFEDE6" />
+        <rect x="7" y="15" width="11" height="3" rx="1.5" fill="#B8462A" />
+        <rect x="7" y="21" width="15" height="3" rx="1.5" fill="#EFEDE6" />
       </svg>
       <span className="text-[17px] font-semibold tracking-tight" style={{ fontStretch: "112%" }}>
         PrivacyFlow

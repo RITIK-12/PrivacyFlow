@@ -17,7 +17,7 @@ from pathlib import Path
 from privacyflow.policy import Policy
 
 from harness.data import load_scenarios, load_split
-from harness.llm import DEFAULT_MODEL, GeminiLLM, MockLLM
+from harness.llm import DEFAULT_MODEL, JUDGE_MODEL, GeminiLLM, MockLLM
 from harness.orchestrator import Ctx, run_scenario
 
 from .judge import judge
@@ -154,7 +154,7 @@ def main() -> int:
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--shard", default="", help="i/n, e.g. 0/4")
     ap.add_argument("--model", default=DEFAULT_MODEL)
-    ap.add_argument("--judge-model", default=os.getenv("JUDGE_MODEL", DEFAULT_MODEL))
+    ap.add_argument("--judge-model", default=JUDGE_MODEL)
     ap.add_argument("--concurrency", type=int, default=int(os.getenv("SCENARIO_CONCURRENCY", "12")))
     ap.add_argument("--llm-concurrency", type=int, default=int(os.getenv("LLM_CONCURRENCY", "24")))
     ap.add_argument("--mock", action="store_true")

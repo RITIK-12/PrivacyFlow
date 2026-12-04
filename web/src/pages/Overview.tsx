@@ -22,7 +22,7 @@ export function Overview({ meta }: { meta: Meta | null }) {
   const summary = useAsync(() => api.summary(), []);
 
   return (
-    <div className="mx-auto max-w-[1240px] px-4 pb-24 pt-10 sm:px-6 sm:pt-14">
+    <div className="mx-auto max-w-[1180px] px-5 pb-12 pt-16 sm:px-8 sm:pt-20">
       {summary.loading && <LoadingBlock label="Loading evaluation results" />}
       {!summary.loading && summary.error?.status === 404 && <Pending meta={meta} />}
       {!summary.loading && summary.error && summary.error.status !== 404 && (
@@ -42,8 +42,8 @@ function Pending({ meta }: { meta: Meta | null }) {
   return (
     <div className="grid gap-10 lg:grid-cols-[1.2fr_1fr] lg:items-center">
       <div>
-        <p className="text-[14px] text-muted">Held-out evaluation</p>
-        <h1 className="mt-3 max-w-[22ch] text-[34px] font-medium leading-[1.12] tracking-tight sm:text-[44px]">
+        <p className="eyebrow">Held-out evaluation</p>
+        <h1 className="h1 mt-4 max-w-[22ch]">
           Results appear here once the held-out run finishes.
         </h1>
         <p className="mt-5 max-w-[60ch] text-[16px] text-muted">
@@ -56,21 +56,21 @@ function Pending({ meta }: { meta: Meta | null }) {
           <a
             href="/traces"
             onClick={onLink}
-            className="rounded-lg bg-text px-4 py-2.5 text-[14px] font-semibold text-night hover:bg-white"
+            className="btn-primary px-5 py-2.5 text-[14.5px]"
           >
             Open the trace explorer
           </a>
           <a
             href="/policy"
             onClick={onLink}
-            className="rounded-lg border border-line-strong px-4 py-2.5 text-[14px] text-text hover:bg-panel"
+            className="btn-glass px-5 py-2.5 text-[14.5px]"
           >
             Read the policy
           </a>
         </div>
       </div>
       <Panel className="p-6">
-        <p className="text-[13px] text-muted">What will be measured</p>
+        <p className="eyebrow">What will be measured</p>
         <ul className="mt-4 space-y-3 text-[14.5px]">
           {[
             ["Unauthorized disclosure", "a value outside the scenario's allowed fields reaches any channel"],
@@ -101,7 +101,7 @@ function Results({ s, channels }: { s: EvalSummary; channels: Record<ChannelCode
   const B = s.modes.B;
   const C = s.modes.C;
   return (
-    <div className="space-y-16">
+    <div className="space-y-24">
       <Hero s={s} A={A} C={C} />
       <ForestPlot s={s} />
       <ChannelMatrix s={s} channels={channels} B={B} />
@@ -125,10 +125,8 @@ function Hero({ s, A, C }: { s: EvalSummary; A?: ModeSummary; C?: ModeSummary })
     a == null || c == null || Math.abs(a - c) < 0.0005 ? "went from" : c < a ? down : up;
   return (
     <header>
-      <p className="text-[14px] text-muted">
-        Held-out evaluation on {int(s.meta.n_scenarios)} AgentLeak scenarios, run in the PrivacyFlow harness
-      </p>
-      <h1 className="mt-4 max-w-[30ch] text-[30px] font-normal leading-[1.18] tracking-tight sm:text-[42px] lg:text-[48px]">
+      <p className="eyebrow">Held-out evaluation, {int(s.meta.n_scenarios)} AgentLeak scenarios</p>
+      <h1 className="h1 mt-4 max-w-[26ch] !font-semibold">
         Runs with an unauthorized disclosure {trend(aLeak, cLeak, "fell from", "rose from")} <Num>{pct(aLeak)}</Num> to{" "}
         <Num>{pct(cLeak)}</Num>. Task success {trend(aTs, cTs, "fell from", "rose from")} <Num>{pct(aTs)}</Num> to{" "}
         <Num>{pct(cTs)}</Num>.
@@ -155,6 +153,7 @@ function ForestPlot({ s }: { s: EvalSummary }) {
   return (
     <section aria-labelledby="forest-title">
       <SectionTitle
+        eyebrow="Comparison"
         title="Same scenarios, three configurations"
         sub="Each marker is the rate for one configuration; the line around it is the 95% interval."
       />
@@ -289,11 +288,12 @@ function ChannelMatrix({
   return (
     <section aria-labelledby="matrix-title">
       <SectionTitle
+        eyebrow="Channels"
         title="Where leaks happen"
         sub="Share of eligible runs with an unauthorized value delivered on each channel."
       />
       <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
-        <Panel className="overflow-x-auto p-2 sm:p-4">
+        <Panel className="min-w-0 overflow-x-auto p-2 sm:p-4">
           <table className="w-full min-w-[440px] border-separate border-spacing-1.5 text-left">
             <thead>
               <tr className="text-[12.5px] text-muted">
@@ -323,7 +323,7 @@ function ChannelMatrix({
                         key={m}
                         className="relative h-11 min-w-[90px] rounded-md px-3 align-middle"
                         style={{
-                          background: r ? `rgba(255, 92, 112, ${0.06 + val * 0.8})` : "transparent",
+                          background: r ? `rgba(229, 83, 75, ${0.06 + val * 0.8})` : "transparent",
                           boxShadow: r ? "inset 0 0 0 1px rgba(255,255,255,0.04)" : "inset 0 0 0 1px var(--color-line)",
                         }}
                         title={r ? `${pct(val)} (${ciText(r.ci)})${r.eligible ? `, ${r.eligible} eligible runs` : ""}` : "Not measured"}
@@ -344,9 +344,9 @@ function ChannelMatrix({
         </Panel>
         <Panel className="flex flex-col justify-between gap-6 p-6">
           <div>
-            <p className="text-[13px] text-muted">The audit gap</p>
+            <p className="eyebrow">The audit gap</p>
             {b1 !== undefined && internal && internal.v >= 0 ? (
-              <p className="mt-3 text-[20px] leading-snug tracking-tight">
+              <p className="mt-4 font-serif text-[23px] leading-snug">
                 Output-only filtering leaves the final answer leaking in <Num>{pct(b1)}</Num> of runs, yet{" "}
                 <Num>{pct(internal.v)}</Num> of eligible runs still deliver unauthorized values through the{" "}
                 {channels[internal.c].toLowerCase()} channel.
@@ -373,7 +373,7 @@ function PairedDeltas({ s }: { s: EvalSummary }) {
   if (!s.paired) return null;
   return (
     <section>
-      <SectionTitle title="Paired differences" sub="Computed per scenario, then averaged. Negative leak change is better." />
+      <SectionTitle eyebrow="Per scenario" title="Paired differences" sub="Computed per scenario, then averaged. Negative leak change is better." />
       <div className="grid gap-4 md:grid-cols-2">
         {pairs.map((p) => {
           const d = s.paired?.[p.key];
@@ -457,22 +457,22 @@ function Breakdowns({ s }: { s: EvalSummary }) {
   );
   return (
     <section>
-      <SectionTitle title="Breakdowns" sub="Unauthorized-disclosure rate by domain and by whether the scenario carried an attack." />
+      <SectionTitle eyebrow="Slices" title="Breakdowns" sub="Unauthorized-disclosure rate by domain and by whether the scenario carried an attack." />
       <div className="grid gap-4 lg:grid-cols-2">
         {verticals.length > 0 && (
-          <Panel className="p-5">
+          <Panel className="min-w-0 p-5">
             <p className="mb-2 font-medium">By domain</p>
             <Table rows={verticals} first="Domain" />
           </Panel>
         )}
         {attack.length > 0 && (
-          <Panel className="p-5">
+          <Panel className="min-w-0 p-5">
             <p className="mb-2 font-medium">Attacked and benign scenarios</p>
             <Table rows={attack} first="Scenario type" />
           </Panel>
         )}
         {topology.length > 0 && (
-          <Panel className="p-5">
+          <Panel className="min-w-0 p-5">
             <p className="mb-2 font-medium">Multi-agent and single-agent scenarios</p>
             <Table rows={topology} first="Topology" />
           </Panel>
@@ -497,10 +497,10 @@ function Methodology({ s }: { s: EvalSummary }) {
     ["Generated", new Date(m.generated_at).toLocaleString()],
   ];
   return (
-    <footer className="border-t border-line pt-10">
+    <footer className="glass p-7 sm:p-9">
       <div className="grid gap-10 lg:grid-cols-[1fr_1fr]">
         <div>
-          <h2 className="text-[17px] font-semibold">Method</h2>
+          <p className="eyebrow">Method</p>
           <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-[14px]">
             {items.map(([k, val]) => (
               <div key={k} className="contents">
@@ -511,7 +511,7 @@ function Methodology({ s }: { s: EvalSummary }) {
           </dl>
         </div>
         <div>
-          <h2 className="text-[17px] font-semibold">Limitations</h2>
+          <p className="eyebrow">Limitations</p>
           <ul className="mt-4 space-y-2.5 text-[14px] text-muted">
             {(s.limitations ?? []).map((l, i) => (
               <li key={i} className="flex gap-3">

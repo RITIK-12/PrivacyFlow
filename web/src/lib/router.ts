@@ -1,11 +1,12 @@
 import { useEffect, useState, useCallback } from "react";
 import type { MouseEvent } from "react";
 
-export type Route = { page: "overview" } | { page: "traces"; scenario: string | null } | { page: "policy" } | { page: "notfound" };
+export type Route = { page: "story" } | { page: "overview" } | { page: "traces"; scenario: string | null } | { page: "policy" } | { page: "notfound" };
 
 function parse(loc: Location): Route {
   const path = loc.pathname.replace(/\/+$/, "") || "/";
-  if (path === "/" || path === "/results") return { page: "overview" };
+  if (path === "/") return { page: "story" };
+  if (path === "/results") return { page: "overview" };
   if (path === "/traces") {
     const s = new URLSearchParams(loc.search).get("s");
     return { page: "traces", scenario: s };

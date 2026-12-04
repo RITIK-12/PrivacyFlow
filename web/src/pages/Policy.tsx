@@ -37,16 +37,16 @@ export function PolicyPage() {
   }, [policy.data, q, level]);
 
   return (
-    <div className="mx-auto max-w-[1240px] px-4 pb-24 pt-10 sm:px-6 sm:pt-14">
+    <div className="mx-auto max-w-[1180px] px-5 pb-12 pt-16 sm:px-8 sm:pt-20">
       {policy.loading && <LoadingBlock label="Loading policy" />}
       {policy.error && <ErrorBlock title="The policy could not be loaded" detail={policy.error.message} onRetry={policy.reload} />}
       {policy.data && (
         <div className="space-y-14">
           <header>
-            <p className="text-[14px] text-muted">Pinned policy for every run and every evaluation</p>
-            <h1 className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-2 text-[34px] font-medium tracking-tight sm:text-[42px]">
+            <p className="eyebrow">Pinned for every run and every evaluation</p>
+            <h1 className="h1 mt-4 flex flex-wrap items-baseline gap-x-4 gap-y-2">
               <span>Policy {policy.data.version}</span>
-              <span className="font-mono text-[15px] font-normal text-faint">{policy.data.hash}</span>
+              <span className="glass-pill px-3 py-1 font-mono text-[12px] font-normal tracking-[0.04em] text-muted">{policy.data.hash}</span>
             </h1>
             <p className="mt-4 max-w-[66ch] text-[15.5px] text-muted">
               Labels come from one fixed field map applied to every scenario. Recipients get a clearance; a value whose
@@ -56,7 +56,7 @@ export function PolicyPage() {
           </header>
 
           <section>
-            <SectionTitle title="Rules" sub="Applied in order at every enforcement point." />
+            <SectionTitle eyebrow="Decision logic" title="Rules" sub="Applied in order at every enforcement point." />
             <ol className="grid gap-3 md:grid-cols-2">
               {policy.data.rules.map((r, i) => (
                 <li key={r.id}>
@@ -74,7 +74,7 @@ export function PolicyPage() {
 
           <section className="grid gap-6 lg:grid-cols-2">
             <div>
-              <SectionTitle title="Recipient clearances" sub="Agents use the clearance declared in their scenario." />
+              <SectionTitle eyebrow="Recipients" title="Recipient clearances" sub="Agents use the clearance declared in their scenario." />
               <Panel className="divide-y divide-line">
                 {Object.entries(policy.data.recipients).map(([k, val]) => {
                   const isLevel = CLEARANCE_ORDER.includes(val.toUpperCase() as never);
@@ -90,6 +90,7 @@ export function PolicyPage() {
             {policy.data.channel_caps && Object.keys(policy.data.channel_caps).length > 0 && (
               <div>
                 <SectionTitle
+                  eyebrow="Channels"
                   title="Need-to-know caps"
                   sub="A channel ceiling that applies even when the recipient is cleared higher."
                 />
@@ -110,6 +111,7 @@ export function PolicyPage() {
 
           <section>
             <SectionTitle
+              eyebrow="Classification"
               title="Field labels"
               sub={
                 policy.data.default_label
@@ -125,7 +127,7 @@ export function PolicyPage() {
                       value={q}
                       onChange={(e) => setQ(e.target.value)}
                       placeholder="Search fields"
-                      className="w-48 rounded-md border border-line bg-night py-1.5 pl-8 pr-2.5 text-[13.5px] placeholder:text-faint focus:border-line-strong focus:outline-none"
+                      className="glass-pill w-48 py-1.5 pl-8 pr-3 text-[13.5px] placeholder:text-faint focus:outline-none"
                     />
                   </label>
                   <label>
@@ -133,7 +135,7 @@ export function PolicyPage() {
                     <select
                       value={level}
                       onChange={(e) => setLevel(e.target.value)}
-                      className="rounded-md border border-line bg-night px-2.5 py-1.5 text-[13px]"
+                      className="glass-pill px-3 py-1.5 text-[13px]"
                     >
                       <option value="">All labels</option>
                       {[...CLEARANCE_ORDER].reverse().map((l) => (
@@ -160,8 +162,8 @@ export function PolicyPage() {
           </section>
 
           <section>
-            <SectionTitle title="Policy file" sub="Exactly what the server loaded. Its hash is pinned into every run." />
-            <pre className="scroll-thin overflow-x-auto rounded-xl border border-line bg-night/80 p-5 font-mono text-[12.5px] leading-relaxed text-text/85">
+            <SectionTitle eyebrow="Source" title="Policy file" sub="Exactly what the server loaded. Its hash is pinned into every run." />
+            <pre className="glass scroll-thin overflow-x-auto p-6 font-mono text-[12.5px] leading-relaxed text-text/85">
               {policy.data.yaml}
             </pre>
           </section>
