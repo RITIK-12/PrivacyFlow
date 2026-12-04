@@ -201,3 +201,24 @@ Alerts across all stored evaluation runs plus live runs, newest/most severe firs
 - `threat_detection`: `{"attacked_detected_rate": {value, ci, n}, "benign_false_alarm_rate": {value, ci, n},
    "by_target_channel": {"tool_output": {"detected": 0.0, "n": 0}}}` — prompt-injection detection measured
    against AgentLeak's attack labels (attacked vs benign scenarios).
+
+## Live runs, streamed (added)
+
+### `POST /api/live`
+Body: `{"set": "smoke"}` (the 20 smoke scenarios) or `{"scenario_ids": ["agentleak_cor_00775"]}` (one scenario).
+Starts a live session (or returns the running one for the same request). Response: `{"session_id": "live_ab12", "total": 20}`.
+`503` if live runs are disabled; `429` if too many sessions are running.
+
+### `GET /api/live/{session_id}/stream` — Server-Sent Events
+Each message is `data: <json>\n\n` with a `type`. Late subscribers receive the full history first, then new messages.
+- `{"type": "session", "session_id", "total", "started_at", "scenarios": [{"id", "vertical", "attacked", "attack_targets", "n_agents", "request", "purpose"}]}`
+- `{"type": "scenario_start", "scenario_id"}`
+- `{"type": "event", "scenario_id", "mode": "A"|"B"|"C", "event": PublicEvent}` — every boundary crossing as it happens (masked; same shape as `PublicTrace.events[i]`). Mode C and A stream live; B arrives right after A finishes.
+- `{"type": "scenario_done", "scenario_id", "outcome": {"A"|"B"|"C": {"leaked": bool, "leaked_channels": [..], "critical_leak": bool, "task_success": bool|null, "semantic_leak": bool|null, "alerts": n, "injection_detected": bool}}, "traces": {"A": PublicTrace, "B": PublicTrace, "C": PublicTrace}}`
+- `{"type": "progress", "done", "total", "aggregate": {"A"|"B"|"C": {"leak_rate", "critical_rate", "task_success_rate", "semantic_rate", "alerts", "injections_flagged"}}}` (rates are fractions over finished scenarios)
+- `{"type": "scenario_error", "scenario_id", "message"}`
+- `{"type": "done", "elapsed_s", "aggregate": {...same as progress...}}`
+- `: ping` comment lines every ~10 s keep the connection open.
+
+### `GET /api/live/{session_id}` and `GET /api/live/latest?set=smoke`
+Snapshot: `{"session_id", "status": "running"|"done", "total", "done", "aggregate", "scenarios": [...], "results": {scenario_id: {"outcome", "traces"}}}`. `latest` returns the most recent smoke session (404 if none) so the page can show the last live run without re-running it.
