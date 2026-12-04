@@ -1,0 +1,11 @@
+{
+ "model": "gemini-3.8-flash",
+ "judge_model": "gemini-3.8-flash",
+ "policy_version": "v1",
+ "policy_hash": "59c1d99b4649",
+ "split": "eval",
+ "subset": "all",
+ "limit": 0,
+ "n_requested": 400,
+ "started_at": "2026-12-04T23:39:27Z"
+}
