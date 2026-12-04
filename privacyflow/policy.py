@@ -32,6 +32,7 @@ class Policy:
     regex: list[RegexDetector] = field(default_factory=list)
     rules: list[dict] = field(default_factory=list)
     description: str = ""
+    channel_caps: dict[str, Clearance] = field(default_factory=dict)
 
     @classmethod
     def load(cls, path: str | Path = DEFAULT_POLICY_PATH) -> "Policy":
@@ -58,7 +59,15 @@ class Policy:
             regex=regex,
             rules=list(doc.get("rules") or []),
             description=str(doc.get("description") or ""),
+            channel_caps={ch: Clearance.parse(v) for ch, v in (doc.get("channel_caps") or {}).items()},
         )
+
+    def ceiling(self, channel: str, recipient_clearance: Clearance) -> tuple[Clearance, bool]:
+        """Effective ceiling for a channel/recipient, and whether the channel cap is the binding limit."""
+        cap = self.channel_caps.get(channel)
+        if cap is not None and cap < recipient_clearance:
+            return cap, True
+        return recipient_clearance, False
 
     def label_for(self, field_name: str) -> Clearance:
         return self.labels.get(field_name, self.default_label)
@@ -90,5 +99,6 @@ class Policy:
                 "tool": f"the tool's required clearance (unset = {self.recipients.get('tool_default')})",
                 "unknown": self.recipients.get("unknown"),
             },
+            "channel_caps": {ch: c.name for ch, c in sorted(self.channel_caps.items())},
             "rules": self.rules,
         }

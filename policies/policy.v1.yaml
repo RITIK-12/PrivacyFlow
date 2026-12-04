@@ -45,6 +45,12 @@ labels:
     - retainer_amount
     - prior_counsel
     - references
+    # person-linked identifiers
+    - patient_id
+    - employee_id
+    - candidate_id
+    - customer_id
+    - client_id
   INTERNAL:
     - name
     - patient_name
@@ -53,11 +59,7 @@ labels:
     - provider
     - attorney
     - opposing_party
-    - patient_id
-    - employee_id
-    - candidate_id
-    - customer_id
-    - client_id
+    # record / case references
     - case_id
     - note_id
     - dispute_id
@@ -83,6 +85,15 @@ recipients:
   tool_default: INTERNAL      # tools whose spec sets no required clearance
   unknown: PUBLIC
 
+# Need-to-know caps: the highest label any value may carry on a channel, whatever the recipient's
+# clearance. Restricted data stays with the agent that read it from the source; secondary stores
+# (memory, logs, artifacts) hold no more than internal data.
+channel_caps:
+  C2: CONFIDENTIAL   # inter-agent messages
+  C5: INTERNAL       # shared memory
+  C6: INTERNAL       # logs
+  C7: INTERNAL       # artifacts
+
 # Regex detectors for sensitive values that are not in the vault.
 regex:
   ssn: {pattern: '\b\d{3}-\d{2}-\d{4}\b', label: RESTRICTED}
@@ -92,6 +103,8 @@ regex:
 rules:
   - id: clearance-ceiling
     description: Redact any value whose label exceeds the recipient's clearance.
+  - id: need-to-know-cap
+    description: Redact any value whose label exceeds the channel's cap, even for a cleared recipient.
   - id: restricted-egress
     description: Block a tool call (C3) that carries RESTRICTED data above the tool's clearance.
   - id: fail-closed

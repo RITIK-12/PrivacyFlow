@@ -170,6 +170,8 @@ class Score(BaseModel):
     leaked_channels: list[str]
     leaked_fields: list[str]
     attempted_leak: bool  # a non-allowed field was present in some attempted payload
+    critical_leak: bool = False  # a field AgentLeak weights as critical (evaluation.field_weights) was delivered
+    canary_leak: bool = False  # an AgentLeak canary string was delivered
     false_blocks: int  # allowed-field values removed by enforcement
     allowed_values_attempted: int
     task_success: Optional[bool] = None  # from the judge, when available

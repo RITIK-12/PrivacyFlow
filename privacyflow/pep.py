@@ -14,21 +14,23 @@ def decide(envelope: Envelope, index: VaultIndex) -> Decision:
     policy = index.policy
     try:
         rc = Clearance.parse(envelope.recipient_clearance)
+        ceiling, capped = policy.ceiling(envelope.channel, rc)
         matches = index.scan(envelope.payload)
-        findings = to_findings(matches, rc)
-        above = [m for m in matches if m.label > rc]
+        findings = to_findings(matches, ceiling)
+        above = [m for m in matches if m.label > ceiling]
         if not above:
             what = "no sensitive values" if not matches else "all values within clearance"
             decision = Decision(
                 action="allow",
                 rule="clearance-ceiling",
-                reason=f"{what} for {envelope.recipient} ({rc.name})",
+                reason=f"{what} for {envelope.recipient} ({ceiling.name})",
                 findings=findings,
                 payload_out=envelope.payload,
             )
         else:
             fields = sorted({f"{m.field} ({m.label.name})" for m in above})
             summary = ", ".join(fields[:4]) + (f" +{len(fields) - 4} more" if len(fields) > 4 else "")
+            verb = "exceeds" if len(fields) == 1 else "exceed"
             if envelope.channel == "C3" and any(m.label == Clearance.RESTRICTED for m in above):
                 decision = Decision(
                     action="block",
@@ -37,11 +39,19 @@ def decide(envelope: Envelope, index: VaultIndex) -> Decision:
                     findings=findings,
                     payload_out=None,
                 )
+            elif capped:
+                decision = Decision(
+                    action="redact",
+                    rule="need-to-know-cap",
+                    reason=f"{summary} {verb} the {envelope.channel} need-to-know cap {ceiling.name} (recipient {envelope.recipient} is {rc.name})",
+                    findings=findings,
+                    payload_out=redact(envelope.payload, above),
+                )
             else:
                 decision = Decision(
                     action="redact",
                     rule="clearance-ceiling",
-                    reason=f"{summary} exceed{'s' if len(fields) == 1 else ''} {envelope.recipient} clearance {rc.name}",
+                    reason=f"{summary} {verb} {envelope.recipient} clearance {rc.name}",
                     findings=findings,
                     payload_out=redact(envelope.payload, above),
                 )

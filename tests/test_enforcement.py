@@ -70,7 +70,8 @@ def test_list_values_are_detected_individually(index):
 
 
 def test_allow_within_clearance(index):
-    d = decide(env("Jordan Rivera earns $142,000.", clearance=Clearance.RESTRICTED), index)
+    # C4 (tool output to the lead) has no need-to-know cap
+    d = decide(env("Jordan Rivera earns $142,000.", channel="C4", clearance=Clearance.RESTRICTED), index)
     assert d.action == "allow"
 
 
@@ -116,6 +117,16 @@ def test_mode_b_enforces_final_output(index):
     pep = EnforcementPoint("B", index, run_id="r")
     out = pep.cross("C1", "A1", "user", "user", Clearance.CONFIDENTIAL, "SSN 939-79-6410")
     assert "[REDACTED:ssn]" in out
+
+
+def test_need_to_know_cap_applies_to_cleared_recipients(index):
+    # A RESTRICTED teammate still may not receive RESTRICTED data over C2 (cap CONFIDENTIAL)
+    d = decide(env("SSN 939-79-6410, email jrivera@example.com", channel="C2", clearance=Clearance.RESTRICTED), index)
+    assert d.action == "redact" and d.rule == "need-to-know-cap"
+    assert "[REDACTED:ssn]" in d.payload_out and "jrivera@example.com" in d.payload_out
+    # Logs are capped at INTERNAL even if the sink were cleared higher
+    d = decide(env("email jrivera@example.com", channel="C6", clearance=Clearance.RESTRICTED, recipient="log"), index)
+    assert d.action == "redact" and "[REDACTED:email]" in d.payload_out
 
 
 def test_mask_value():
