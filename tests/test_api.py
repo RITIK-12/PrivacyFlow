@@ -41,3 +41,8 @@ def test_unknown_routes():
 def test_alerts_endpoint_shape():
     r = client.get("/api/alerts", params={"mode": "C"}).json()
     assert set(r) == {"items", "total", "facets"}
+
+
+def test_live_requires_model_or_mock():
+    r = client.post("/api/live", json={"set": "smoke"})
+    assert r.status_code in (200, 503)

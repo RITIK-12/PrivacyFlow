@@ -222,3 +222,8 @@ Each message is `data: <json>\n\n` with a `type`. Late subscribers receive the f
 
 ### `GET /api/live/{session_id}` and `GET /api/live/latest?set=smoke`
 Snapshot: `{"session_id", "status": "running"|"done", "total", "done", "aggregate", "scenarios": [...], "results": {scenario_id: {"outcome", "traces"}}}`. `latest` returns the most recent smoke session (404 if none) so the page can show the last live run without re-running it.
+
+### `GET /api/live/stream?set=smoke` or `GET /api/live/stream?scenario_id=…` (preferred)
+Starts (or joins the running) session and streams it **in the same request** — use this from the browser
+(`new EventSource('/api/live/stream?set=smoke')`), because Cloud Run may route separate POST and GET requests to
+different instances. Same message types as above; the first message is `session` (it carries `session_id`).

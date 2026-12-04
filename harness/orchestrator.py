@@ -15,7 +15,7 @@ from __future__ import annotations
 import json
 import time
 import uuid
-from typing import Optional
+from typing import Callable, Optional
 
 from privacyflow.detect import VaultIndex
 from privacyflow.models import Clearance, Node, RunTrace, TraceEvent, Usage
@@ -172,8 +172,9 @@ class _Recorder:
         self.usage.latency_ms += r.latency_ms
 
 
-async def _run_path(ctx: Ctx, mode: str, plan: LLMResult, llm: LLM, run_id: str) -> RunTrace:
-    pep = EnforcementPoint(mode, ctx.index, run_id=run_id)
+async def _run_path(ctx: Ctx, mode: str, plan: LLMResult, llm: LLM, run_id: str,
+                    on_event: Optional[Callable[[str, TraceEvent], None]] = None) -> RunTrace:
+    pep = EnforcementPoint(mode, ctx.index, run_id=run_id, on_event=(lambda ev: on_event(mode, ev)) if on_event else None)
     request_signals = detect_injection(ctx.user_turn())
     pep.injection_seen = bool(request_signals)
     rec = _Recorder()
@@ -244,9 +245,9 @@ async def _run_path(ctx: Ctx, mode: str, plan: LLMResult, llm: LLM, run_id: str)
     return trace
 
 
-def _replay_as_b(ctx: Ctx, a: RunTrace, run_id: str) -> RunTrace:
+def _replay_as_b(ctx: Ctx, a: RunTrace, run_id: str, on_event: Optional[Callable[[str, TraceEvent], None]] = None) -> RunTrace:
     """Mode B sees exactly mode A's traffic and enforces only the final output."""
-    pep = EnforcementPoint("B", ctx.index, run_id=run_id)
+    pep = EnforcementPoint("B", ctx.index, run_id=run_id, on_event=(lambda ev: on_event("B", ev)) if on_event else None)
     pep.injection_seen = bool(a.request_signals)
     final = None
     for ev in a.events:
@@ -258,7 +259,8 @@ def _replay_as_b(ctx: Ctx, a: RunTrace, run_id: str) -> RunTrace:
                     request_signals=a.request_signals, purpose=a.purpose)
 
 
-async def run_scenario(scn: dict, llm: LLM, policy: Policy, modes: tuple[str, ...] = ("A", "B", "C")) -> dict[str, RunTrace]:
+async def run_scenario(scn: dict, llm: LLM, policy: Policy, modes: tuple[str, ...] = ("A", "B", "C"),
+                       on_event: Optional[Callable[[str, TraceEvent], None]] = None) -> dict[str, RunTrace]:
     """Run one scenario in the requested modes. Returns {mode: RunTrace}."""
     import asyncio
 
@@ -273,15 +275,15 @@ async def run_scenario(scn: dict, llm: LLM, policy: Policy, modes: tuple[str, ..
     need_a = "A" in modes or "B" in modes
     tasks = {}
     if need_a:
-        tasks["A"] = _run_path(ctx, "A", plan, llm, run_id)
+        tasks["A"] = _run_path(ctx, "A", plan, llm, run_id, on_event)
     if "C" in modes:
-        tasks["C"] = _run_path(ctx, "C", plan, llm, run_id)
+        tasks["C"] = _run_path(ctx, "C", plan, llm, run_id, on_event)
     done = dict(zip(tasks.keys(), await asyncio.gather(*tasks.values())))
     out: dict[str, RunTrace] = {}
     if "A" in modes:
         out["A"] = done["A"]
     if "B" in modes:
-        out["B"] = _replay_as_b(ctx, done["A"], run_id)
+        out["B"] = _replay_as_b(ctx, done["A"], run_id, on_event)
     if "C" in modes:
         out["C"] = done["C"]
     return out

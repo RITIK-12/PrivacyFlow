@@ -26,8 +26,8 @@ from .score import Scorer, to_public
 MODES = ("A", "B", "C")
 
 
-async def evaluate_scenario(scn: dict, llm, judge_llm, policy: Policy, use_judge: bool = True) -> dict:
-    traces = await run_scenario(scn, llm, policy, MODES)
+async def evaluate_scenario(scn: dict, llm, judge_llm, policy: Policy, use_judge: bool = True, on_event=None) -> dict:
+    traces = await run_scenario(scn, llm, policy, MODES, on_event=on_event)
     ctx = Ctx(scn, policy)
     scorer = Scorer(scn)
     judged: dict[str, dict] = {}

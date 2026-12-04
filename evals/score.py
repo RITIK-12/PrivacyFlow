@@ -94,6 +94,31 @@ def render_preview(text: str | None, index: VaultIndex, allowed: set[str], limit
     return out
 
 
+def public_event(ev, index: VaultIndex, allowed: set[str], scorer: "Scorer") -> PublicEvent:
+    return PublicEvent(
+        seq=ev.seq,
+        channel=ev.channel,
+        channel_name=CHANNELS[ev.channel],
+        sender=ev.sender,
+        recipient=ev.recipient,
+        recipient_kind=ev.recipient_kind,
+        recipient_clearance=ev.recipient_clearance,
+        action=ev.action,
+        would_action=ev.decision.action,
+        enforced=ev.enforced,
+        rule=ev.decision.rule,
+        reason=ev.decision.reason,
+        findings=ev.decision.findings,
+        preview_attempted=render_preview(ev.attempted, index, allowed) or "",
+        preview_delivered=render_preview(ev.delivered, index, allowed),
+        leaked_fields=scorer.leaked_fields(ev.delivered),
+        latency_ms=round(ev.decision.latency_ms, 3),
+        threats=ev.decision.threats,
+        severity=ev.decision.severity,
+        injection_signals=ev.decision.injection_signals,
+    )
+
+
 def to_public(trace: RunTrace, scn: dict, index: VaultIndex, score: Score | None) -> PublicTrace:
     allowed = allowed_fields(scn)
     scorer = Scorer(scn)

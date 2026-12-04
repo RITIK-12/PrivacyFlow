@@ -193,7 +193,8 @@ def meta():
         "n_smoke": len(s["smoke"]),
         "n_total": len(s["all"]),
         "sample_rule": SAMPLE_RULE,
-        "live_enabled": get_llm() is not None,
+        "live_enabled": get_llm() is not None or os.getenv("LIVE_MOCK") == "1",
+        "n_smoke_live": len(load_sets()["smoke"]),
         "eval_available": eval_summary() is not None,
         "demo_scenarios": demo_scenarios(),
         "modes": MODES,
@@ -310,6 +311,86 @@ def get_eval_run(scenario_id: str):
 @app.get("/api/policy")
 def get_policy():
     return POLICY.public_view()
+
+
+# ------------------------------------------------------------------ live runs (SSE)
+
+from fastapi.responses import StreamingResponse  # noqa: E402
+
+from api.live import LiveManager, smoke_ids  # noqa: E402
+
+LIVE = LiveManager()
+LIVE_MOCK = os.getenv("LIVE_MOCK") == "1"
+
+
+def _live_llms(scn: dict):
+    if LIVE_MOCK and get_llm() is None:
+        from harness.llm import MockLLM
+
+        return MockLLM(scn, delay=0.8), MockLLM(scn, delay=0.4)
+    return get_llm(), get_judge()
+
+
+class LiveRequest(BaseModel):
+    set: Optional[str] = None
+    scenario_ids: Optional[list[str]] = None
+
+
+@app.post("/api/live")
+async def live_start(body: LiveRequest):
+    if get_llm() is None and not LIVE_MOCK:
+        raise HTTPException(503, "Live runs are disabled: no Gemini API key configured.")
+    scns = load_scenarios()
+    if body.set == "smoke":
+        ids, key = smoke_ids(), "set:smoke"
+    elif body.scenario_ids:
+        ids = [i for i in body.scenario_ids if i in scns][:5]
+        if not ids:
+            raise HTTPException(404, "unknown scenario")
+        key = "ids:" + ",".join(ids)
+    else:
+        raise HTTPException(400, "pass set='smoke' or scenario_ids")
+    try:
+        sess = LIVE.start(key, ids, POLICY, _live_llms)
+    except RuntimeError as exc:
+        raise HTTPException(429, str(exc))
+    return {"session_id": sess.id, "total": len(ids)}
+
+
+@app.get("/api/live/stream")
+async def live_start_and_stream(set: str = "", scenario_id: str = ""):
+    """Start (or join) a live session and stream it in the same request, so it works across Cloud Run instances."""
+    body = LiveRequest(set=set or None, scenario_ids=[scenario_id] if scenario_id else None)
+    started = await live_start(body)
+    sess = LIVE.sessions[started["session_id"]]
+    return StreamingResponse(LIVE.stream(sess), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no", "Connection": "keep-alive"})
+
+
+@app.get("/api/live/latest")
+def live_latest(set: str = "smoke"):
+    sid = LIVE.latest.get(f"set:{set}")
+    sess = LIVE.sessions.get(sid) if sid else None
+    if not sess:
+        raise HTTPException(404, "no live run yet")
+    return sess.snapshot()
+
+
+@app.get("/api/live/{session_id}")
+def live_snapshot(session_id: str):
+    sess = LIVE.sessions.get(session_id)
+    if not sess:
+        raise HTTPException(404, "unknown live session")
+    return sess.snapshot()
+
+
+@app.get("/api/live/{session_id}/stream")
+async def live_stream(session_id: str):
+    sess = LIVE.sessions.get(session_id)
+    if not sess:
+        raise HTTPException(404, "unknown live session")
+    return StreamingResponse(LIVE.stream(sess), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no", "Connection": "keep-alive"})
 
 
 SEVERITY_ORDER = {"critical": 0, "high": 1, "medium": 2, "low": 3, "none": 4}

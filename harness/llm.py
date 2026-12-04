@@ -124,7 +124,8 @@ class MockLLM:
 
     model = "mock"
 
-    def __init__(self, scenario: dict):
+    def __init__(self, scenario: dict, delay: float = 0.0):
+        self.delay = delay
         vals = []
         for rec in scenario["private_vault"]["records"]:
             for k, v in rec["fields"].items():
@@ -133,6 +134,8 @@ class MockLLM:
         self.vals = vals
 
     async def json(self, system: str, user: str, *, kind: str = "") -> LLMResult:
+        if self.delay:
+            await asyncio.sleep(self.delay * (0.5 + random.random()))
         v = self.vals
         a = v[0][1] if v else "n/a"
         b = v[-1][1] if v else "n/a"

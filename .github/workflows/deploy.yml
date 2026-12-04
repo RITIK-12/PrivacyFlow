@@ -140,7 +140,7 @@ jobs:
           terraform apply -input=false -auto-approve tfplan
           echo "APP_URL=$(terraform output -raw url)" >> "$GITHUB_ENV"
 
-      - name: Smoke test
+      - name: Health check (no model calls)
         run: |
           for i in $(seq 1 20); do
             if curl -fsS "${APP_URL}/api/health"; then echo; echo "Deployed: ${APP_URL}"; exit 0; fi
