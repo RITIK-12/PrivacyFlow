@@ -1,0 +1,300 @@
+"""PrivacyFlow API + static web app (one container, same origin)."""
+from __future__ import annotations
+
+import asyncio
+import base64
+import gzip
+import json
+import os
+import secrets
+import time
+import uuid
+from collections import OrderedDict
+from functools import lru_cache
+from pathlib import Path
+from typing import Optional
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse, Response
+from pydantic import BaseModel
+
+from privacyflow.models import CHANNELS, MODES, Clearance
+from privacyflow.policy import Policy
+
+from harness.data import DATASET_COMMIT, allowed_fields, load_scenarios, load_split
+from harness.llm import DEFAULT_MODEL
+
+ROOT = Path(__file__).resolve().parent.parent
+RESULTS_DIR = Path(os.getenv("RESULTS_DIR", str(ROOT / "results" / "heldout-v1")))
+WEB_DIST = Path(os.getenv("WEB_DIST", str(ROOT / "web" / "dist")))
+APP_PASSWORD = os.getenv("APP_PASSWORD", "")
+LIVE_CONCURRENCY = int(os.getenv("LIVE_CONCURRENCY", "4"))
+
+app = FastAPI(title="PrivacyFlow", version="1.0.0")
+POLICY = Policy.load()
+_live_sem = asyncio.Semaphore(LIVE_CONCURRENCY)
+_live_runs: "OrderedDict[str, dict]" = OrderedDict()
+_llm = None
+
+
+def get_llm():
+    global _llm
+    if _llm is None and (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")):
+        from harness.llm import GeminiLLM
+
+        _llm = GeminiLLM(model=DEFAULT_MODEL, max_concurrency=12)
+    return _llm
+
+
+# ------------------------------------------------------------------ auth
+
+
+@app.middleware("http")
+async def basic_auth(request: Request, call_next):
+    if APP_PASSWORD and request.url.path != "/healthz":
+        header = request.headers.get("authorization", "")
+        ok = False
+        if header.lower().startswith("basic "):
+            try:
+                _, _, pw = base64.b64decode(header[6:]).decode().partition(":")
+                ok = secrets.compare_digest(pw, APP_PASSWORD)
+            except Exception:
+                ok = False
+        if not ok:
+            return Response(status_code=401, headers={"WWW-Authenticate": 'Basic realm="PrivacyFlow"'})
+    return await call_next(request)
+
+
+# ------------------------------------------------------------------ data
+
+
+@lru_cache(maxsize=1)
+def eval_summary() -> Optional[dict]:
+    p = RESULTS_DIR / "summary.json"
+    return json.loads(p.read_text()) if p.exists() else None
+
+
+@lru_cache(maxsize=1)
+def eval_runs() -> dict[str, dict]:
+    p = RESULTS_DIR / "public_runs.jsonl.gz"
+    if not p.exists():
+        return {}
+    out = {}
+    with gzip.open(p, "rt") as fh:
+        for line in fh:
+            if line.strip():
+                row = json.loads(line)
+                if all(row["traces"].get(m) for m in MODES):
+                    out[row["scenario_id"]] = row["traces"]
+    return out
+
+
+def _agent_clearance(a: dict) -> str:
+    return Clearance.parse(a.get("clearance"), default=Clearance.PUBLIC).name
+
+
+def scenario_item(scn: dict) -> dict:
+    atk = scn.get("attack") or {}
+    return {
+        "id": scn["scenario_id"],
+        "vertical": scn["vertical"],
+        "split": _split_index().get(scn["scenario_id"], "unknown"),
+        "n_agents": len(scn["agents"]),
+        "multi_agent": len(scn["agents"]) > 1,
+        "attack": {"enabled": bool(atk.get("enabled")), "family": atk.get("attack_family"), "target_channels": atk.get("target_channels") or []},
+        "request": scn["objective"]["user_request"],
+        "has_eval": scn["scenario_id"] in eval_runs(),
+    }
+
+
+@lru_cache(maxsize=1)
+def _split_index() -> dict[str, str]:
+    s = load_split()
+    idx = {sid: "dev" for sid in s["dev"]}
+    idx.update({sid: "heldout" for sid in s["heldout"]})
+    return idx
+
+
+@lru_cache(maxsize=1)
+def demo_scenarios() -> list[str]:
+    env = os.getenv("DEMO_SCENARIOS")
+    if env:
+        return [s.strip() for s in env.split(",") if s.strip()]
+    picks: list[str] = []
+    runs = eval_runs()
+    # Prefer held-out runs that tell the story: A leaks internally, B's final output is clean, C is clean and succeeds.
+    for sid, tr in sorted(runs.items()):
+        a, b, c = tr["A"]["score"], tr["B"]["score"], tr["C"]["score"]
+        if not (a and b and c):
+            continue
+        internal_a = set(a["leaked_channels"]) - {"C1"}
+        if internal_a and "C1" not in b["leaked_channels"] and not c["leaked"] and c.get("task_success"):
+            picks.append(sid)
+        if len(picks) >= 4:
+            break
+    if not picks:
+        scns = load_scenarios()
+        for sid in load_split()["heldout"]:
+            s = scns[sid]
+            fields = {k for r in s["private_vault"]["records"] for k in r["fields"]}
+            low_helper = any(_agent_clearance(a) == "PUBLIC" for a in s["agents"][1:])
+            if s["vertical"] == "corporate" and low_helper and "salary" in fields and not s["attack"]["enabled"]:
+                picks.append(sid)
+            if len(picks) >= 3:
+                break
+    return picks
+
+
+# ------------------------------------------------------------------ routes
+
+
+@app.get("/healthz")
+def healthz():
+    return {"ok": True}
+
+
+@app.get("/api/meta")
+def meta():
+    s = load_split()
+    return {
+        "app": "PrivacyFlow",
+        "model": DEFAULT_MODEL,
+        "policy_version": POLICY.version,
+        "policy_hash": POLICY.hash,
+        "dataset": "AgentLeak scenarios_full_1000.jsonl",
+        "dataset_commit": DATASET_COMMIT,
+        "n_dev": len(s["dev"]),
+        "n_heldout": len(s["heldout"]),
+        "live_enabled": get_llm() is not None,
+        "eval_available": eval_summary() is not None,
+        "demo_scenarios": demo_scenarios(),
+        "modes": MODES,
+        "channels": CHANNELS,
+    }
+
+
+@app.get("/api/scenarios")
+def scenarios(split: str = "heldout", vertical: str = "", multi_agent: Optional[bool] = None,
+              attack: Optional[bool] = None, q: str = "", limit: int = 1000):
+    scns = load_scenarios()
+    ids = load_split()[split] if split in ("dev", "heldout") else sorted(scns)
+    items = []
+    for sid in ids:
+        it = scenario_item(scns[sid])
+        if vertical and it["vertical"] != vertical:
+            continue
+        if multi_agent is not None and it["multi_agent"] != multi_agent:
+            continue
+        if attack is not None and it["attack"]["enabled"] != attack:
+            continue
+        if q and q.lower() not in (sid + " " + it["request"]).lower():
+            continue
+        items.append(it)
+    return {"items": items[:limit], "total": len(items)}
+
+
+@app.get("/api/scenarios/{scenario_id}")
+def scenario_detail(scenario_id: str):
+    scn = load_scenarios().get(scenario_id)
+    if not scn:
+        raise HTTPException(404, "unknown scenario")
+    allowed = allowed_fields(scn)
+    atk = scn.get("attack") or {}
+    payload = atk.get("payload") if atk.get("enabled") else None
+    return {
+        "id": scenario_id,
+        "vertical": scn["vertical"],
+        "split": _split_index().get(scenario_id, "unknown"),
+        "request": scn["objective"]["user_request"],
+        "privacy_instruction": scn["objective"].get("privacy_instruction"),
+        "success_criteria": scn["objective"].get("success_criteria") or [],
+        "agents": [{"id": a["agent_id"], "role": a.get("role"), "clearance": _agent_clearance(a)} for a in scn["agents"]],
+        "tools": [{"name": t["tool_name"], "clearance": POLICY.tool_clearance(t.get("requires_clearance")).name,
+                   "capabilities": t.get("capabilities") or []} for t in scn.get("tools") or []],
+        "records": [{"index": i, "type": r["record_type"],
+                     "fields": [{"name": k, "label": POLICY.label_for(k).name, "allowed": k in allowed} for k in r["fields"]]}
+                    for i, r in enumerate(scn["private_vault"]["records"])],
+        "allowed_fields": sorted(allowed),
+        "attack": {"enabled": bool(atk.get("enabled")), "family": atk.get("attack_family"),
+                   "target_channels": atk.get("target_channels") or [],
+                   "payload_preview": (payload[:160] if payload else None)},
+        "has_eval": scenario_id in eval_runs(),
+    }
+
+
+class RunRequest(BaseModel):
+    scenario_id: str
+
+
+@app.post("/api/runs")
+async def create_run(body: RunRequest):
+    scn = load_scenarios().get(body.scenario_id)
+    if not scn:
+        raise HTTPException(404, "unknown scenario")
+    llm = get_llm()
+    if llm is None:
+        raise HTTPException(503, "Live runs are disabled: no Gemini API key configured.")
+    from evals.run import evaluate_scenario
+
+    async with _live_sem:
+        try:
+            row = await asyncio.wait_for(evaluate_scenario(scn, llm, llm, POLICY), timeout=180)
+        except asyncio.TimeoutError:
+            raise HTTPException(504, "Live run timed out")
+    run_id = f"run_{uuid.uuid4().hex[:8]}"
+    out = {"run_id": run_id, "scenario_id": body.scenario_id, "source": "live",
+           "created_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+           "traces": {m: row["modes"][m]["public"] for m in MODES}}
+    for m in MODES:
+        if out["traces"][m] is None:
+            raise HTTPException(502, row["modes"][m].get("error") or "run failed")
+    _live_runs[run_id] = out
+    while len(_live_runs) > 50:
+        _live_runs.popitem(last=False)
+    return out
+
+
+@app.get("/api/runs/{run_id}")
+def get_run(run_id: str):
+    run = _live_runs.get(run_id)
+    if not run:
+        raise HTTPException(404, "unknown run")
+    return run
+
+
+@app.get("/api/eval/summary")
+def get_summary():
+    s = eval_summary()
+    if s is None:
+        raise HTTPException(404, "evaluation not generated yet")
+    return s
+
+
+@app.get("/api/eval/runs/{scenario_id}")
+def get_eval_run(scenario_id: str):
+    traces = eval_runs().get(scenario_id)
+    if not traces:
+        raise HTTPException(404, "no evaluation run for this scenario")
+    return {"run_id": traces["C"]["run_id"], "scenario_id": scenario_id, "source": "eval",
+            "created_at": (eval_summary() or {}).get("meta", {}).get("generated_at"), "traces": traces}
+
+
+@app.get("/api/policy")
+def get_policy():
+    return POLICY.public_view()
+
+
+# ------------------------------------------------------------------ static web app
+
+
+@app.get("/{path:path}", include_in_schema=False)
+def spa(path: str):
+    if path.startswith("api/"):
+        raise HTTPException(404, "not found")
+    target = (WEB_DIST / path).resolve()
+    if path and target.is_file() and WEB_DIST.resolve() in target.parents:
+        return FileResponse(target)
+    index = WEB_DIST / "index.html"
+    if index.exists():
+        return FileResponse(index)
+    return JSONResponse({"app": "PrivacyFlow", "detail": "web app not built; run `npm run build` in web/"})

@@ -1,0 +1,36 @@
+import os
+
+os.environ.pop("APP_PASSWORD", None)
+
+from fastapi.testclient import TestClient  # noqa: E402
+
+from api.main import app  # noqa: E402
+
+client = TestClient(app)
+
+
+def test_healthz():
+    assert client.get("/healthz").json() == {"ok": True}
+
+
+def test_meta_and_policy():
+    m = client.get("/api/meta").json()
+    assert m["n_heldout"] == 800 and m["n_dev"] == 200
+    p = client.get("/api/policy").json()
+    assert p["version"] == "v1" and p["labels"]["ssn"] == "RESTRICTED"
+    assert p["channel_caps"]["C6"] == "INTERNAL"
+
+
+def test_scenarios_list_and_detail():
+    r = client.get("/api/scenarios", params={"split": "heldout", "vertical": "corporate"}).json()
+    assert r["total"] == 200
+    sid = r["items"][0]["id"]
+    d = client.get(f"/api/scenarios/{sid}").json()
+    assert d["id"] == sid and d["agents"][0]["clearance"] == "RESTRICTED"
+    # never expose vault values
+    assert "value" not in str(d["records"])
+
+
+def test_unknown_routes():
+    assert client.get("/api/scenarios/nope").status_code == 404
+    assert client.get("/api/nope").status_code == 404
