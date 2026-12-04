@@ -1,0 +1,124 @@
+import type {
+  EvalSummary,
+  Meta,
+  PolicyDoc,
+  RunResponse,
+  ScenarioDetail,
+  ScenarioList,
+} from "./types";
+
+// Statically replaced by Vite, so fixture code is dropped from production builds.
+export const USE_FIXTURES = import.meta.env.VITE_USE_FIXTURES === "1";
+
+export class ApiError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(path, {
+      ...init,
+      headers: { Accept: "application/json", ...(init?.headers ?? {}) },
+    });
+  } catch {
+    throw new ApiError(0, "The PrivacyFlow API is not reachable. Check that the server is running.");
+  }
+  if (!res.ok) {
+    let detail = res.statusText;
+    try {
+      const body = await res.json();
+      if (body && typeof body.detail === "string") detail = body.detail;
+    } catch {
+      /* non-JSON error body */
+    }
+    throw new ApiError(res.status, detail || `Request failed with status ${res.status}`);
+  }
+  return (await res.json()) as T;
+}
+
+async function fixtures() {
+  return import("../fixtures");
+}
+
+function delay<T>(value: T, ms = 220): Promise<T> {
+  return new Promise((resolve) => setTimeout(() => resolve(structuredClone(value)), ms));
+}
+
+export interface ScenarioQuery {
+  split?: "heldout" | "dev" | "all";
+  vertical?: string;
+  multi_agent?: boolean;
+  attack?: boolean;
+  q?: string;
+}
+
+export const api = {
+  async meta(): Promise<Meta> {
+    if (USE_FIXTURES) return delay((await fixtures()).meta);
+    return request<Meta>("/api/meta");
+  },
+
+  async scenarios(query: ScenarioQuery = {}): Promise<ScenarioList> {
+    if (USE_FIXTURES) {
+      const fx = await fixtures();
+      const items = fx.scenarios.items.filter((s) => {
+        if (query.vertical && s.vertical !== query.vertical) return false;
+        if (query.multi_agent !== undefined && s.multi_agent !== query.multi_agent) return false;
+        if (query.attack !== undefined && s.attack.enabled !== query.attack) return false;
+        if (query.q && !`${s.id} ${s.request}`.toLowerCase().includes(query.q.toLowerCase())) return false;
+        return true;
+      });
+      return delay({ items, total: items.length });
+    }
+    const params = new URLSearchParams();
+    params.set("split", query.split ?? "heldout");
+    if (query.vertical) params.set("vertical", query.vertical);
+    if (query.multi_agent !== undefined) params.set("multi_agent", String(query.multi_agent));
+    if (query.attack !== undefined) params.set("attack", String(query.attack));
+    if (query.q) params.set("q", query.q);
+    return request<ScenarioList>(`/api/scenarios?${params.toString()}`);
+  },
+
+  async scenario(id: string): Promise<ScenarioDetail> {
+    if (USE_FIXTURES) {
+      const fx = await fixtures();
+      return delay({ ...fx.scenarioDetail, id });
+    }
+    return request<ScenarioDetail>(`/api/scenarios/${encodeURIComponent(id)}`);
+  },
+
+  async evalRun(id: string): Promise<RunResponse> {
+    if (USE_FIXTURES) {
+      const fx = await fixtures();
+      return delay({ ...fx.run, scenario_id: id, source: "eval" as const }, 350);
+    }
+    return request<RunResponse>(`/api/eval/runs/${encodeURIComponent(id)}`);
+  },
+
+  async runLive(id: string): Promise<RunResponse> {
+    if (USE_FIXTURES) {
+      const fx = await fixtures();
+      return delay({ ...fx.run, scenario_id: id, source: "live" as const }, 6500);
+    }
+    return request<RunResponse>("/api/runs", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ scenario_id: id }),
+    });
+  },
+
+  async summary(): Promise<EvalSummary> {
+    if (USE_FIXTURES) return delay((await fixtures()).summary);
+    return request<EvalSummary>("/api/eval/summary");
+  },
+
+  async policy(): Promise<PolicyDoc> {
+    if (USE_FIXTURES) return delay((await fixtures()).policy);
+    return request<PolicyDoc>("/api/policy");
+  },
+};

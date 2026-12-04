@@ -1,0 +1,223 @@
+@import "@fontsource-variable/archivo/wdth.css";
+@import "@fontsource-variable/source-serif-4/index.css";
+@import "@xyflow/react/dist/style.css";
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Archivo Variable", "Archivo", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Source Serif 4 Variable", "Source Serif 4", Georgia, serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  --color-night: #121a29;
+  --color-panel: #1a2438;
+  --color-raised: #212d45;
+  --color-line: #2b3752;
+  --color-line-strong: #3a4868;
+  --color-text: #e6ebf5;
+  --color-muted: #8a97b2;
+  --color-faint: #5d6a86;
+
+  --color-leak: #ff5c70;
+  --color-leak-soft: #ff5c7024;
+  --color-redact: #f2b23e;
+  --color-redact-soft: #f2b23e22;
+  --color-clean: #47c29b;
+  --color-clean-soft: #47c29b1f;
+
+  --color-paper: #e8ecf2;
+  --color-paper-edge: #cfd6e1;
+  --color-ink: #151a22;
+  --color-ink-muted: #4a5466;
+
+  --color-mode-a: #ff5c70;
+  --color-mode-b: #b59cff;
+  --color-mode-c: #47c29b;
+}
+
+:root {
+  color-scheme: dark;
+  background: var(--color-night);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  font-optical-sizing: auto;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  background:
+    radial-gradient(1200px 600px at 70% -10%, #1d2a44 0%, transparent 60%),
+    var(--color-night);
+  background-attachment: fixed;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+::selection {
+  background: #f2b23e55;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-redact);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.num-expanded {
+  font-stretch: 125%;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+.num-condensed {
+  font-stretch: 78%;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The redaction document: the one "paper" surface in the app */
+.paper {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-serif);
+  box-shadow:
+    0 0 0 1px var(--color-paper-edge),
+    0 18px 40px -24px #000c;
+}
+
+.redaction-bar {
+  background: var(--color-ink);
+  color: #f2b23e;
+  border-radius: 2px;
+  display: inline-block;
+  min-width: 5.5em;
+  text-align: right;
+  padding: 0.18em 0.5em 0.12em 1.6em;
+  line-height: 1.25;
+  font-family: var(--font-sans);
+  font-size: 0.66em;
+  font-stretch: 85%;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  vertical-align: 0.08em;
+  white-space: nowrap;
+}
+
+.leak-mark {
+  background: linear-gradient(transparent 8%, #ff5c7059 8%, #ff5c7059 92%, transparent 92%);
+  color: #8f0b22;
+  box-shadow: inset 0 -2px 0 #ff5c70;
+  padding: 0 0.15em;
+  border-radius: 2px;
+  font-weight: 600;
+}
+
+.allowed-mark {
+  background: #8a97b233;
+  color: var(--color-ink);
+  border-bottom: 1px dotted var(--color-ink-muted);
+  padding: 0 0.15em;
+  border-radius: 2px;
+}
+
+/* Scrollbars */
+.scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-strong) transparent;
+}
+
+/* React Flow theming */
+.react-flow {
+  --xy-background-color: transparent;
+  --xy-edge-label-background-color: var(--color-panel);
+  --xy-edge-label-color: var(--color-text);
+  --xy-controls-button-background-color: var(--color-panel);
+  --xy-controls-button-background-color-hover: var(--color-raised);
+  --xy-controls-button-color: var(--color-text);
+  --xy-controls-button-border-color: var(--color-line);
+  --xy-attribution-background-color: transparent;
+}
+
+.react-flow__attribution {
+  display: none;
+}
+
+.react-flow__edge-path {
+  transition: stroke 260ms ease, stroke-width 260ms ease, opacity 260ms ease;
+}
+
+.react-flow__edge.animated .react-flow__edge-path {
+  animation-duration: 0.9s;
+}
+
+.react-flow .pf-handle {
+  top: 50% !important;
+  left: 50% !important;
+  width: 1px !important;
+  height: 1px !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  opacity: 0 !important;
+  border: 0 !important;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
+.react-flow__controls {
+  box-shadow: none;
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+@keyframes pf-dash {
+  to {
+    stroke-dashoffset: -26;
+  }
+}
+
+@keyframes sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes pulse-dot {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.animate-sweep {
+  animation: sweep 1.6s ease-in-out infinite;
+}
+
+.animate-pulse-dot {
+  animation: pulse-dot 1.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

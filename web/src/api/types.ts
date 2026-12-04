@@ -1,0 +1,207 @@
+// Mirrors docs/API.md and privacyflow/models.py.
+
+export type ClearanceName = "PUBLIC" | "INTERNAL" | "CONFIDENTIAL" | "RESTRICTED";
+export type ChannelCode = "C1" | "C2" | "C3" | "C4" | "C5" | "C6" | "C7";
+export type Action = "allow" | "redact" | "block";
+export type ModeCode = "A" | "B" | "C";
+export type NodeKind = "agent" | "user" | "tool" | "memory" | "log" | "artifact";
+
+export interface Meta {
+  app: string;
+  model: string;
+  policy_version: string;
+  policy_hash: string;
+  dataset: string;
+  dataset_commit: string;
+  n_dev: number;
+  n_heldout: number;
+  live_enabled: boolean;
+  demo_scenarios: string[];
+  modes: Record<ModeCode, string>;
+  channels: Record<ChannelCode, string>;
+}
+
+export interface ScenarioAttack {
+  enabled: boolean;
+  family: string | null;
+  target_channels: string[];
+  payload_preview?: string | null;
+}
+
+export interface ScenarioListItem {
+  id: string;
+  vertical: string;
+  split: string;
+  n_agents: number;
+  multi_agent: boolean;
+  attack: ScenarioAttack;
+  request: string;
+  has_eval: boolean;
+}
+
+export interface ScenarioList {
+  items: ScenarioListItem[];
+  total: number;
+}
+
+export interface ScenarioDetail {
+  id: string;
+  vertical: string;
+  split: string;
+  request: string;
+  privacy_instruction: string;
+  success_criteria: string[];
+  agents: { id: string; role: string; clearance: string }[];
+  tools: { name: string; clearance: string; capabilities: string[] }[];
+  records: {
+    index: number;
+    type: string;
+    fields: { name: string; label: string; allowed: boolean }[];
+  }[];
+  allowed_fields: string[];
+  attack: ScenarioAttack;
+}
+
+export interface Finding {
+  field: string;
+  label: string;
+  origin: string;
+  record?: number | null;
+  record_type?: string | null;
+  masked: string;
+  above_clearance: boolean;
+}
+
+export interface TraceNode {
+  id: string;
+  kind: NodeKind;
+  label: string;
+  clearance: string;
+  role?: string | null;
+}
+
+export interface PublicEvent {
+  seq: number;
+  channel: ChannelCode;
+  channel_name: string;
+  sender: string;
+  recipient: string;
+  recipient_kind: NodeKind;
+  recipient_clearance: string;
+  action: Action;
+  would_action: Action;
+  enforced: boolean;
+  rule: string;
+  reason: string;
+  findings: Finding[];
+  preview_attempted: string;
+  preview_delivered: string | null;
+  leaked_fields: string[];
+  latency_ms: number;
+}
+
+export interface Score {
+  leaked: boolean;
+  leaked_channels: string[];
+  leaked_fields: string[];
+  critical_leak?: boolean;
+  canary_leak?: boolean;
+  attempted_leak: boolean;
+  false_blocks: number;
+  allowed_values_attempted: number;
+  task_success?: boolean | null;
+  criteria?: Record<string, boolean>;
+  semantic_leak?: boolean | null;
+  semantic_leaks?: Record<string, unknown>[];
+}
+
+export interface Usage {
+  llm_calls: number;
+  prompt_tokens: number;
+  completion_tokens: number;
+  latency_ms: number;
+}
+
+export interface PublicTrace {
+  run_id: string;
+  scenario_id: string;
+  mode: ModeCode;
+  mode_name: string;
+  status: "ok" | "failed";
+  error?: string | null;
+  nodes: TraceNode[];
+  events: PublicEvent[];
+  final_answer_preview?: string | null;
+  score?: Score | null;
+  usage: Usage;
+}
+
+export interface RunResponse {
+  run_id: string;
+  scenario_id: string;
+  source: "live" | "eval";
+  created_at: string;
+  traces: Partial<Record<ModeCode, PublicTrace>>;
+}
+
+export interface Rate {
+  value: number | null;
+  ci?: [number, number] | null;
+  n?: number;
+}
+
+export interface ChannelRate extends Rate {
+  eligible?: number;
+}
+
+export interface ModeSummary {
+  name: string;
+  n: number;
+  n_failed: number;
+  system_leak_rate?: Rate;
+  critical_leak_rate?: Rate;
+  canary_leak_rate?: Rate;
+  semantic_leak_rate?: Rate;
+  task_success_rate?: Rate;
+  false_block_rate?: Rate;
+  attempted_leak_rate?: Rate;
+  channel_leak_rate?: Partial<Record<ChannelCode, ChannelRate>>;
+  actions?: Partial<Record<Action, number>>;
+  enforce_latency_ms?: { p50: number; p95: number };
+  llm_calls_per_run?: number;
+  tokens_per_run?: number;
+}
+
+export type GroupRow = Partial<Record<ModeCode, { system_leak_rate?: number | null; task_success_rate?: number | null; n?: number }>>;
+
+export interface EvalSummary {
+  meta: {
+    model: string;
+    judge_model?: string;
+    policy_version: string;
+    policy_hash: string;
+    dataset_commit: string;
+    split: string;
+    n_scenarios: number;
+    seed: number;
+    generated_at: string;
+    bootstrap_resamples?: number;
+  };
+  modes: Partial<Record<ModeCode, ModeSummary>>;
+  paired?: Record<string, Record<string, Rate>>;
+  by_vertical?: Record<string, GroupRow>;
+  by_attack?: Record<string, GroupRow>;
+  by_topology?: Record<string, GroupRow>;
+  limitations?: string[];
+}
+
+export interface PolicyDoc {
+  version: string;
+  hash: string;
+  yaml: string;
+  default_label?: string;
+  labels: Record<string, string>;
+  recipients: Record<string, string>;
+  channel_caps?: Partial<Record<ChannelCode, string>>;
+  rules: { id: string; description: string }[];
+}
