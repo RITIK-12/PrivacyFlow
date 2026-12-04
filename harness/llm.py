@@ -14,7 +14,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 DEFAULT_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
-JUDGE_MODEL = os.getenv("JUDGE_MODEL", "gemini-4-neon")
+JUDGE_MODEL = os.getenv("JUDGE_MODEL", "gemini-3.8-flash")
 THINKING_LEVEL = os.getenv("GEMINI_THINKING_LEVEL", "low")
 
 

@@ -55,7 +55,7 @@ Evaluation:
 
 Push to `main` runs `.github/workflows/deploy.yml`: tests and web build → Terraform state bucket → `terraform apply` for APIs and Artifact Registry → Docker build and push → `terraform plan` and `apply` (Cloud Run service pinned by image digest, Secret Manager secrets, least-privilege runtime service account) → health check.
 
-GitHub secrets: `GCP_SA_KEY` (service-account key JSON), `GEMINI_API_KEY`, `APP_PASSWORD`. Optional repo variables: `GCP_PROJECT_ID` (defaults to the key's project), `GCP_REGION` (defaults to `us-central1`), `GEMINI_MODEL` (agents, default `gemini-3.8-flash`), `JUDGE_MODEL` (default `gemini-4-neon`). The deploying service account needs Cloud Run Admin, Artifact Registry Admin, Storage Admin, Secret Manager Admin, Service Account Admin, Service Account User and Service Usage Admin.
+GitHub secrets: `GCP_SA_KEY` (service-account key JSON), `GEMINI_API_KEY`, `APP_PASSWORD`. Optional repo variables: `GCP_PROJECT_ID` (defaults to the key's project), `GCP_REGION` (defaults to `us-central1`), `GEMINI_MODEL` (agents, default `gemini-3.8-flash`), `JUDGE_MODEL` (default `gemini-3.8-flash`; the eval workflow also takes a per-run `judge_model`, e.g. `gemini-4-neon`). The deploying service account needs Cloud Run Admin, Artifact Registry Admin, Storage Admin, Secret Manager Admin, Service Account Admin, Service Account User and Service Usage Admin.
 
 The evaluation runs in GitHub Actions after deployment: **Actions → eval → Run workflow**. First `split=smoke, deploy=false` (20 scenarios), then `split=eval` (400 scenarios). It uses the `GEMINI_API_KEY` secret, commits `results/eval-v1/` and redeploys so the Results and Story pages show the numbers.
 

@@ -23,6 +23,14 @@ on:
         description: Results folder (the app reads results/eval-v1)
         type: string
         default: results/eval-v1
+      model:
+        description: Model for the agents
+        type: string
+        default: gemini-3.8-flash
+      judge_model:
+        description: Model for the blinded judge (e.g. gemini-4-neon)
+        type: string
+        default: gemini-3.8-flash
       deploy:
         description: Commit results and redeploy the app
         type: boolean
@@ -43,8 +51,8 @@ jobs:
       sha: ${{ steps.commit.outputs.sha }}
     env:
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-      GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.8-flash' }}
-      JUDGE_MODEL: ${{ vars.JUDGE_MODEL || 'gemini-4-neon' }}
+      GEMINI_MODEL: ${{ inputs.model || vars.GEMINI_MODEL || 'gemini-3.8-flash' }}
+      JUDGE_MODEL: ${{ inputs.judge_model || vars.JUDGE_MODEL || 'gemini-3.8-flash' }}
       SPLIT: ${{ inputs.split }}
       LIMIT: ${{ inputs.limit }}
       SUBSET: ${{ inputs.subset }}

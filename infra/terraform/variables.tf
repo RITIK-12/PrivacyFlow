@@ -23,7 +23,7 @@ variable "gemini_model" {
 
 variable "judge_model" {
   type        = string
-  default     = "gemini-4-neon"
+  default     = "gemini-3.8-flash"
   description = "Model for the blinded judge in live runs"
 }
 
