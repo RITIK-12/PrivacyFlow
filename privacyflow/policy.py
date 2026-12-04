@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -11,7 +12,9 @@ import yaml
 
 from .models import Clearance
 
-DEFAULT_POLICY_PATH = Path(__file__).resolve().parent.parent / "policies" / "policy.v1.yaml"
+POLICY_DIR = Path(__file__).resolve().parent.parent / "policies"
+V1_POLICY_PATH = POLICY_DIR / "policy.v1.yaml"
+DEFAULT_POLICY_PATH = Path(os.getenv("POLICY_PATH", str(POLICY_DIR / "policy.v2.yaml")))
 
 
 @dataclass(frozen=True)
@@ -19,6 +22,16 @@ class RegexDetector:
     name: str
     pattern: re.Pattern
     label: Clearance
+
+
+@dataclass(frozen=True)
+class Purpose:
+    id: str
+    vertical: str
+    match: re.Pattern
+    description: str
+    allow: frozenset
+    mined_from: int = 0
 
 
 @dataclass
@@ -33,6 +46,9 @@ class Policy:
     rules: list[dict] = field(default_factory=list)
     description: str = ""
     channel_caps: dict[str, Clearance] = field(default_factory=dict)
+    purposes: list[Purpose] = field(default_factory=list)
+    lookup_keys: frozenset = frozenset()
+    provenance: dict = field(default_factory=dict)
 
     @classmethod
     def load(cls, path: str | Path = DEFAULT_POLICY_PATH) -> "Policy":
@@ -60,7 +76,18 @@ class Policy:
             rules=list(doc.get("rules") or []),
             description=str(doc.get("description") or ""),
             channel_caps={ch: Clearance.parse(v) for ch, v in (doc.get("channel_caps") or {}).items()},
+            purposes=[Purpose(p["id"], p["vertical"], re.compile(p["match"], re.I), p.get("description", ""),
+                              frozenset(p.get("allow") or []), int(p.get("mined_from") or 0))
+                      for p in (doc.get("purposes") or [])],
+            lookup_keys=frozenset(doc.get("lookup_keys") or []),
+            provenance=dict(doc.get("provenance") or {}),
         )
+
+    def resolve_purpose(self, vertical: str, request: str) -> "Purpose | None":
+        for p in self.purposes:
+            if p.vertical == vertical and p.match.search(request or ""):
+                return p
+        return None
 
     def ceiling(self, channel: str, recipient_clearance: Clearance) -> tuple[Clearance, bool]:
         """Effective ceiling for a channel/recipient, and whether the channel cap is the binding limit."""
@@ -101,4 +128,8 @@ class Policy:
             },
             "channel_caps": {ch: c.name for ch, c in sorted(self.channel_caps.items())},
             "rules": self.rules,
+            "purposes": [{"id": p.id, "vertical": p.vertical, "description": p.description, "allow": sorted(p.allow),
+                          "mined_from": p.mined_from} for p in self.purposes],
+            "lookup_keys": sorted(self.lookup_keys),
+            "provenance": self.provenance,
         }

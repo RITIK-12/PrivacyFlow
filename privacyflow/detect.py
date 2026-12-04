@@ -89,8 +89,9 @@ def mask_value(value: str) -> str:
 class VaultIndex:
     """All sensitive values of one scenario, with labels and provenance."""
 
-    def __init__(self, records: list[dict], policy: Policy, exempt_text: str = ""):
+    def __init__(self, records: list[dict], policy: Policy, exempt_text: str = "", purpose=None):
         self.policy = policy
+        self.purpose = purpose  # privacyflow.policy.Purpose or None
         exempt = exempt_text.lower()
         values: list[VaultValue] = []
         seen: set[tuple[str, str]] = set()

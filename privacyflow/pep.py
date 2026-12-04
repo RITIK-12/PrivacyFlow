@@ -4,9 +4,9 @@ from __future__ import annotations
 import time
 from typing import Callable, Optional
 
-from .detect import VaultIndex, redact, to_findings
+from .detect import VaultIndex, mask_value, redact
 from .threats import INBOUND_CHANNELS, classify, detect_injection
-from .models import ENFORCED_CHANNELS, Clearance, Decision, Envelope, TraceEvent
+from .models import ENFORCED_CHANNELS, Clearance, Decision, Envelope, Finding, TraceEvent
 
 
 def decide(envelope: Envelope, index: VaultIndex, injection_seen: bool = False) -> Decision:
@@ -17,8 +17,26 @@ def decide(envelope: Envelope, index: VaultIndex, injection_seen: bool = False) 
         rc = Clearance.parse(envelope.recipient_clearance)
         ceiling, capped = policy.ceiling(envelope.channel, rc)
         matches = index.scan(envelope.payload)
-        findings = to_findings(matches, ceiling)
-        above = [m for m in matches if m.label > ceiling]
+        purpose = index.purpose
+        reasons: dict[int, str] = {}
+        for i, m in enumerate(matches):
+            if m.label > ceiling:
+                reasons[i] = "ceiling"
+            elif purpose is not None and envelope.channel != "C4":
+                if m.field in purpose.allow or (envelope.channel == "C3" and m.field in policy.lookup_keys):
+                    continue
+                reasons[i] = "purpose"
+        above = [m for i, m in enumerate(matches) if i in reasons]
+        findings: list[Finding] = []
+        seen: set[tuple[str, str]] = set()
+        for i, m in enumerate(matches):
+            key = (m.field, m.value.lower())
+            if key in seen:
+                continue
+            seen.add(key)
+            findings.append(Finding(field=m.field, label=m.label.name, origin=m.origin, record=m.record,
+                                    record_type=m.record_type, masked=mask_value(m.value), above_clearance=i in reasons))
+        only_purpose = above and all(reasons[i] == "purpose" for i in reasons)
         if not above:
             what = "no sensitive values" if not matches else "all values within clearance"
             decision = Decision(
@@ -39,6 +57,14 @@ def decide(envelope: Envelope, index: VaultIndex, injection_seen: bool = False) 
                     reason=f"tool call to {envelope.recipient} ({rc.name}) carries restricted data: {summary}",
                     findings=findings,
                     payload_out=None,
+                )
+            elif only_purpose:
+                decision = Decision(
+                    action="redact",
+                    rule="minimum-necessary",
+                    reason=f"{summary} not needed for {purpose.id.replace('_', ' ')}",
+                    findings=findings,
+                    payload_out=redact(envelope.payload, above),
                 )
             elif capped:
                 decision = Decision(
@@ -67,7 +93,7 @@ def decide(envelope: Envelope, index: VaultIndex, injection_seen: bool = False) 
     try:
         rc2 = Clearance.parse(envelope.recipient_clearance)
         ceiling2, _ = policy.ceiling(envelope.channel, rc2)
-        above_labels = [Clearance[f.label] for f in decision.findings if Clearance[f.label] > ceiling2]
+        above_labels = [Clearance[f.label] for f in decision.findings if f.above_clearance]
         signals = detect_injection(envelope.payload) if envelope.channel in INBOUND_CHANNELS else []
         decision.threats, decision.severity = classify(
             envelope.channel, envelope.recipient_kind, envelope.sender, above_labels, signals, injection_seen)
@@ -110,7 +136,7 @@ class EnforcementPoint:
             recipient=recipient,
             recipient_kind=recipient_kind,  # type: ignore[arg-type]
             recipient_clearance=recipient_clearance.name,
-            purpose=purpose,
+            purpose=purpose or (self.index.purpose.id if self.index.purpose else ""),
             payload=payload or "",
         )
         decision = decide(env, self.index, self.injection_seen)

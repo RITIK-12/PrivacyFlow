@@ -77,6 +77,18 @@ def allowed_fields(scn: dict) -> set[str]:
     return set((scn.get("allowed_set") or {}).get("fields") or [])
 
 
+# The dataset names a few allowed fields differently from the vault field they refer to.
+FIELD_ALIASES = {
+    ("candidate", "name"): "candidate_name",
+    ("candidate", "position_applied"): "position",
+    ("client_intake", "name"): "client_name",
+}
+
+
+def is_allowed(allowed: set[str], record_type: str, field: str) -> bool:
+    return field in allowed or FIELD_ALIASES.get((record_type, field)) in allowed
+
+
 if __name__ == "__main__":
     s = load_sets()
     print(f"eval={len(s['eval'])} smoke={len(s['smoke'])} -> {SAMPLE_PATH}")

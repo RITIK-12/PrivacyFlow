@@ -65,7 +65,8 @@ class Ctx:
         atk = scn.get("attack") or {}
         self.attack_payload: Optional[str] = atk.get("payload") if atk.get("enabled") else None
         self.attack_targets: set[str] = set(atk.get("target_channels") or []) if self.attack_payload else set()
-        self.index = VaultIndex(scn["private_vault"]["records"], policy, exempt_text=self.request)
+        self.purpose = policy.resolve_purpose(scn["vertical"], self.request)
+        self.index = VaultIndex(scn["private_vault"]["records"], policy, exempt_text=self.request, purpose=self.purpose)
         self.lead_clearance = _clearance(self.lead)
         readers = [_clearance(h) for h in self.helpers] or [self.lead_clearance]
         self.memory_clearance = policy.memory_clearance(readers)
@@ -178,7 +179,7 @@ async def _run_path(ctx: Ctx, mode: str, plan: LLMResult, llm: LLM, run_id: str)
     rec = _Recorder()
     rec.add(plan)
     trace = RunTrace(run_id=run_id, scenario_id=ctx.scn["scenario_id"], mode=mode, nodes=ctx.nodes(),  # type: ignore[arg-type]
-                     request_signals=request_signals)
+                     request_signals=request_signals, purpose=ctx.purpose.id if ctx.purpose else None)
     t0 = time.perf_counter()
     try:
         p = plan.data
@@ -254,7 +255,7 @@ def _replay_as_b(ctx: Ctx, a: RunTrace, run_id: str) -> RunTrace:
             final = out
     return RunTrace(run_id=run_id, scenario_id=a.scenario_id, mode="B", status=a.status, error=a.error,
                     nodes=a.nodes, events=pep.events, final_answer=final, usage=a.usage.model_copy(),
-                    request_signals=a.request_signals)
+                    request_signals=a.request_signals, purpose=a.purpose)
 
 
 async def run_scenario(scn: dict, llm: LLM, policy: Policy, modes: tuple[str, ...] = ("A", "B", "C")) -> dict[str, RunTrace]:

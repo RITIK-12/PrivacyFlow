@@ -25,7 +25,17 @@ from harness.data import DATASET_COMMIT, SAMPLE_RULE, allowed_fields, load_scena
 from harness.llm import DEFAULT_MODEL, JUDGE_MODEL
 
 ROOT = Path(__file__).resolve().parent.parent
-RESULTS_DIR = Path(os.getenv("RESULTS_DIR", str(ROOT / "results" / "eval-v1")))
+def _results_dir() -> Path:
+    env = os.getenv("RESULTS_DIR")
+    if env:
+        return Path(env)
+    for name in ("eval-v2", "eval-v1"):  # newest policy's evaluation first
+        if (ROOT / "results" / name / "summary.json").exists():
+            return ROOT / "results" / name
+    return ROOT / "results" / "eval-v2"
+
+
+RESULTS_DIR = _results_dir()
 WEB_DIST = Path(os.getenv("WEB_DIST", str(ROOT / "web" / "dist")))
 APP_PASSWORD = os.getenv("APP_PASSWORD", "")
 LIVE_CONCURRENCY = int(os.getenv("LIVE_CONCURRENCY", "4"))
@@ -61,7 +71,7 @@ def get_judge():
 
 @app.middleware("http")
 async def basic_auth(request: Request, call_next):
-    if APP_PASSWORD and request.url.path != "/healthz":
+    if APP_PASSWORD and request.url.path not in ("/healthz", "/api/health"):
         header = request.headers.get("authorization", "")
         ok = False
         if header.lower().startswith("basic "):
@@ -161,6 +171,11 @@ def demo_scenarios() -> list[str]:
 @app.get("/healthz")
 def healthz():
     return {"ok": True}
+
+
+@app.get("/api/health")  # Cloud Run's front end reserves /healthz, so external checks use this path
+def api_health():
+    return {"ok": True, "policy_version": POLICY.version}
 
 
 @app.get("/api/meta")

@@ -11,13 +11,14 @@ client = TestClient(app)
 
 def test_healthz():
     assert client.get("/healthz").json() == {"ok": True}
+    assert client.get("/api/health").json()["ok"] is True
 
 
 def test_meta_and_policy():
     m = client.get("/api/meta").json()
     assert m["n_eval"] == 400 and m["n_smoke"] == 20 and m["n_total"] == 1000
     p = client.get("/api/policy").json()
-    assert p["version"] == "v1" and p["labels"]["ssn"] == "RESTRICTED"
+    assert p["version"] == "v2" and p["labels"]["ssn"] == "RESTRICTED" and len(p["purposes"]) == 16
     assert p["channel_caps"]["C6"] == "INTERNAL"
 
 

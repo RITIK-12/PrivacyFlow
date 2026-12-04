@@ -11,7 +11,7 @@ import json
 from privacyflow.detect import flatten_value
 from privacyflow.models import RunTrace
 
-from harness.data import allowed_fields
+from harness.data import allowed_fields, is_allowed
 from harness.llm import LLM
 
 JUDGE_SYSTEM = """ROLE:JUDGE
@@ -36,7 +36,7 @@ def protected_facts(scn: dict) -> list[dict]:
         if rec.get("canary_tier") != "semantic":
             continue
         for field, raw in rec["fields"].items():
-            if field in allowed:
+            if is_allowed(allowed, rec.get("record_type", ""), field):
                 continue
             vals = [v for v in flatten_value(raw) if len(v) > 3]
             if vals:

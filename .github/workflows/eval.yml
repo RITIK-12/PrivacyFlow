@@ -20,9 +20,9 @@ on:
         type: string
         default: "0"
       out:
-        description: Results folder (the app reads results/eval-v1)
+        description: Results folder (the app reads results/eval-v2, falling back to eval-v1)
         type: string
-        default: results/eval-v1
+        default: results/eval-v2
       model:
         description: Model for the agents
         type: string

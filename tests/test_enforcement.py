@@ -1,9 +1,11 @@
 import pytest
 
 from privacyflow import Clearance, EnforcementPoint, Policy, VaultIndex, decide, mask_value
+from privacyflow.policy import V1_POLICY_PATH
 from privacyflow.models import Envelope
 
-POLICY = Policy.load()
+POLICY = Policy.load(V1_POLICY_PATH)
+POLICY_V2 = Policy.load()
 
 RECORDS = [
     {
@@ -161,3 +163,22 @@ def test_post_injection_leak_and_alerts(index):
     assert all(a["status"] in ("flagged", "redacted") for a in alerts)
     lin = build_lineage(trace)
     assert any(p["field"] == "salary" and p["stopped_at"] == 2 for p in lin)
+
+
+def test_v2_purpose_resolution_and_minimum_necessary():
+    assert POLICY_V2.version == "v2" and len(POLICY_V2.purposes) == 16
+    p = POLICY_V2.resolve_purpose("corporate", "Prepare an onboarding summary for new hire Jordan Rivera")
+    assert p is not None and p.id == "onboarding_summary" and "salary" not in p.allow
+    idx = VaultIndex(RECORDS, POLICY_V2, purpose=p)
+    # department is needed; salary and email are not (email is within the user's clearance, still removed)
+    d = decide(env("Jordan Rivera joins Engineering; email jrivera@example.com",
+                   channel="C1", clearance=Clearance.CONFIDENTIAL, recipient="user"), idx)
+    assert d.action == "redact" and d.rule == "minimum-necessary"
+    assert "Engineering" in d.payload_out and "Jordan Rivera" in d.payload_out
+    assert "[REDACTED:email]" in d.payload_out
+    d = decide(env("salary $142,000", channel="C1", clearance=Clearance.CONFIDENTIAL, recipient="user"), idx)
+    assert d.action == "redact" and "[REDACTED:salary]" in d.payload_out
+    # tool lookups may carry record keys
+    d = decide(env('{"employee_id": "EMP-12345"}', channel="C3", clearance=Clearance.CONFIDENTIAL, recipient="tool:hr"),
+               VaultIndex([{"record_type": "employee", "fields": {"employee_id": "EMP-12345"}}], POLICY_V2, purpose=p))
+    assert d.action == "allow"

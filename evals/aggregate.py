@@ -19,7 +19,8 @@ B = 1000
 LIMITATIONS = [
     "Scenarios are AgentLeak specs executed in the PrivacyFlow harness; these are not AgentLeak benchmark results and are not comparable to the paper's numbers.",
     "The enforcement detector and the deterministic scorer both rely on matching known vault values, so part of the deterministic-tier reduction is by construction. Semantic leakage, task success and false blocks are the independent tests.",
-    "Policy labels were set by field meaning and frozen (hash-pinned) before the evaluation; there was no tuning on evaluation results and labels are not derived from any scenario's allowed set. Only aggregate field statistics of the dataset were inspected while writing them.",
+    "Policy v2's per-workflow allow-lists were mined from the 600 scenarios outside the evaluation set and frozen (hash-pinned) before the run; no evaluation scenario's allowed set was used. AgentLeak scenarios are instances of 16 workflows, so the allow-lists transfer to evaluation scenarios of the same workflow: the evaluation measures enforcement of a known, reviewed per-use-case policy across agents, tools, memory, logs and attacks (the realistic enterprise setting), not policy discovery.",
+    "Field names are normalised where AgentLeak names an allowed field differently from the vault field (candidate name, candidate position, client name); applied identically to all modes.",
     "Task success and semantic leaks come from a single LLM judge (blinded to mode, but redaction markers are visible); no human annotation in this run.",
     "Mode B replays mode A's traffic and enforces only the final output; the lead agent's planning call is shared by all modes to pair the comparison.",
     "Tool outputs (C4) come from mock tools that return no vault data, so C4 leakage is rare by construction.",

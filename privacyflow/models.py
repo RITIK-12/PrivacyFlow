@@ -144,6 +144,7 @@ class RunTrace(BaseModel):
     final_answer: Optional[str] = None  # delivered C1 text
     usage: Usage = Field(default_factory=Usage)
     request_signals: list[str] = Field(default_factory=list)  # injection signatures in the user's request
+    purpose: Optional[str] = None  # resolved workflow (policy v2)
 
 
 # ---------------------------------------------------------------- public views
@@ -201,5 +202,6 @@ class PublicTrace(BaseModel):
     usage: Usage
     request_threats: list[str] = Field(default_factory=list)
     request_signals: list[str] = Field(default_factory=list)
+    purpose: Optional[dict] = None  # {"id", "description", "allow"}
     alerts: list[dict] = Field(default_factory=list)
     lineage: list[dict] = Field(default_factory=list)

@@ -138,7 +138,7 @@ jobs:
       - name: Smoke test
         run: |
           for i in $(seq 1 20); do
-            if curl -fsS "${APP_URL}/healthz"; then echo; echo "Deployed: ${APP_URL}"; exit 0; fi
+            if curl -fsS "${APP_URL}/api/health"; then echo; echo "Deployed: ${APP_URL}"; exit 0; fi
             sleep 6
           done
           echo "health check failed"; exit 1
