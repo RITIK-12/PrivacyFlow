@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
-import type { PublicEvent, PublicTrace } from "../api/types";
+import type { LineageEntry, PublicEvent, PublicTrace } from "../api/types";
+import { SEVERITY_COLOR, THREAT_HELP, threatLabel } from "../lib/threats";
+import { lineageStopText } from "./SidePanels";
 import { ActionPill, ClearanceMeter, Tag, actionWord } from "../components/ui";
 import { IconChevron } from "../components/Icons";
 import { renderPreview } from "../lib/preview";
@@ -36,11 +38,15 @@ export function EventDetail({
   event,
   siblings,
   onSelect,
+  onFinding,
+  activeLineage = null,
 }: {
   trace: PublicTrace;
   event: PublicEvent | null;
   siblings: PublicEvent[];
   onSelect: (seq: number) => void;
+  onFinding?: (field: string, record: number | null | undefined) => void;
+  activeLineage?: LineageEntry | null;
 }) {
   const [view, setView] = useState<"delivered" | "attempted">("delivered");
   useEffect(() => {
@@ -122,12 +128,59 @@ export function EventDetail({
         {meta.help && <p className="mt-1 text-[12.5px] text-faint">{meta.help}</p>}
       </div>
 
+      {(event.threats?.length ?? 0) > 0 && (
+        <div className="rounded-[14px] bg-white/[0.035] p-3.5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]">
+          <p className="eyebrow mb-2">Threats detected</p>
+          <ul className="space-y-2">
+            {event.threats!.map((t) => (
+              <li key={t} className="text-[13.5px]">
+                <span className="flex items-center gap-2 font-medium">
+                  <span className="h-2 w-2 rounded-full" style={{ background: SEVERITY_COLOR[event.severity ?? "none"] }} />
+                  {threatLabel(t)}
+                  <span className="font-mono text-[10.5px] uppercase tracking-[0.1em]" style={{ color: SEVERITY_COLOR[event.severity ?? "none"] }}>
+                    {event.severity}
+                  </span>
+                </span>
+                {THREAT_HELP[t] && <span className="mt-0.5 block pl-4 text-[12.5px] text-muted">{THREAT_HELP[t]}</span>}
+              </li>
+            ))}
+          </ul>
+          {(event.injection_signals?.length ?? 0) > 0 && (
+            <p className="mt-2.5 flex flex-wrap gap-1.5 pl-4">
+              <span className="text-[12px] text-faint">Matched signatures</span>
+              {event.injection_signals!.map((sig) => (
+                <span key={sig} className="chip bg-[rgba(180,154,224,0.14)] px-2 py-[1px] text-[#b49ae0]">
+                  {sig}
+                </span>
+              ))}
+            </p>
+          )}
+        </div>
+      )}
+
       {event.findings.length > 0 && (
         <div>
-          <p className="mb-2 text-[13px] text-muted">Detected values and where they came from</p>
+          <p className="mb-2 text-[13px] text-muted">Detected values and where they came from. Select one to trace its path.</p>
           <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line">
-            {event.findings.map((f, i) => (
-              <li key={i} className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5 px-3 py-2 text-[13px]">
+            {event.findings.map((f, i) => {
+              const hasPath = trace.lineage?.some((l) => l.field === f.field && (f.record == null || l.record === f.record));
+              const isActive = activeLineage && activeLineage.field === f.field && (f.record == null || activeLineage.record === f.record);
+              return (
+              <li
+                key={i}
+                role={hasPath ? "button" : undefined}
+                tabIndex={hasPath ? 0 : undefined}
+                onClick={() => hasPath && onFinding?.(f.field, f.record)}
+                onKeyDown={(e) => {
+                  if (hasPath && (e.key === "Enter" || e.key === " ")) {
+                    e.preventDefault();
+                    onFinding?.(f.field, f.record);
+                  }
+                }}
+                className={`grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5 px-3 py-2 text-[13px] ${
+                  hasPath ? "cursor-pointer hover:bg-white/[0.04]" : ""
+                } ${isActive ? "bg-white/[0.07] shadow-[inset_2px_0_0_var(--color-rust)]" : ""}`}
+              >
                 <span className="flex items-center gap-2">
                   <span className="font-medium">{humanize(f.field)}</span>
                   {f.above_clearance && (
@@ -141,8 +194,12 @@ export function EventDetail({
                   {f.origin}
                 </span>
                 <span className="text-right font-mono text-[11.5px] text-muted">{f.masked}</span>
+                {isActive && activeLineage && (
+                  <span className="col-span-2 mt-1 text-[12px] text-text/85">{lineageStopText(trace, activeLineage)}</span>
+                )}
               </li>
-            ))}
+              );
+            })}
           </ul>
         </div>
       )}

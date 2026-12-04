@@ -1,16 +1,29 @@
 import { useEffect, useState, useCallback } from "react";
 import type { MouseEvent } from "react";
 
-export type Route = { page: "story" } | { page: "overview" } | { page: "traces"; scenario: string | null } | { page: "policy" } | { page: "notfound" };
+export type Route =
+  | { page: "story" }
+  | { page: "overview" }
+  | { page: "traces"; scenario: string | null; mode: string | null; seq: number | null }
+  | { page: "alerts" }
+  | { page: "policy" }
+  | { page: "notfound" };
 
 function parse(loc: Location): Route {
   const path = loc.pathname.replace(/\/+$/, "") || "/";
   if (path === "/") return { page: "story" };
   if (path === "/results") return { page: "overview" };
   if (path === "/traces") {
-    const s = new URLSearchParams(loc.search).get("s");
-    return { page: "traces", scenario: s };
+    const q = new URLSearchParams(loc.search);
+    const seq = q.get("seq");
+    return {
+      page: "traces",
+      scenario: q.get("scenario") ?? q.get("s"),
+      mode: q.get("mode"),
+      seq: seq !== null && seq !== "" && !Number.isNaN(Number(seq)) ? Number(seq) : null,
+    };
   }
+  if (path === "/alerts") return { page: "alerts" };
   if (path === "/policy") return { page: "policy" };
   return { page: "notfound" };
 }

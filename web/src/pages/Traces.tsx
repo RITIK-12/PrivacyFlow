@@ -10,7 +10,8 @@ import { ScenarioBrief } from "../trace/ScenarioBrief";
 import { ModeSwitcher } from "../trace/ModeSwitcher";
 import { ScoreStrip } from "../trace/ScoreStrip";
 import { TraceGraph } from "../trace/TraceGraph";
-import { Timeline } from "../trace/Timeline";
+import { SidePanels, lineageStopText } from "../trace/SidePanels";
+import { threatLabel } from "../lib/threats";
 import { EventDetail } from "../trace/EventDetail";
 import { LiveProgress } from "../trace/LiveProgress";
 import { defaultEvent, keyEvent, type EdgeGroup } from "../trace/model";
@@ -32,7 +33,19 @@ function useDebounced<T>(value: T, ms: number) {
   return v;
 }
 
-export function Traces({ meta, metaError, scenarioId }: { meta: Meta | null; metaError: ApiError | null; scenarioId: string | null }) {
+export function Traces({
+  meta,
+  metaError,
+  scenarioId,
+  initialMode = null,
+  initialSeq = null,
+}: {
+  meta: Meta | null;
+  metaError: ApiError | null;
+  scenarioId: string | null;
+  initialMode?: string | null;
+  initialSeq?: number | null;
+}) {
   const [filters, setFilters] = useState<PickerFilters>({ vertical: "", topology: "", attack: "", q: "" });
   const q = useDebounced(filters.q, 250);
   const list = useAsync(
@@ -54,7 +67,18 @@ export function Traces({ meta, metaError, scenarioId }: { meta: Meta | null; met
   const [state, setState] = useState<RunState>({ kind: "idle" });
   const [mode, setMode] = useState<ModeCode>("A");
   const [seq, setSeq] = useState<number | null>(null);
+  const [lineageKey, setLineageKey] = useState<string | null>(null);
   const token = useRef(0);
+  const pending = useRef<{ mode: string | null; seq: number | null }>({ mode: initialMode, seq: initialSeq });
+  useEffect(() => {
+    pending.current = { mode: initialMode, seq: initialSeq };
+  }, [scenarioId, initialMode, initialSeq]);
+  const applyPending = useCallback((r: RunResponse) => {
+    const p = pending.current;
+    if (p.mode && (["A", "B", "C"] as string[]).includes(p.mode) && r.traces[p.mode as ModeCode]) setMode(p.mode as ModeCode);
+    if (p.seq !== null) setSeq(p.seq);
+    pending.current = { mode: null, seq: null };
+  }, []);
 
   const loadEval = useCallback((id: string) => {
     const my = ++token.current;
@@ -66,13 +90,15 @@ export function Traces({ meta, metaError, scenarioId }: { meta: Meta | null; met
       .then((r) => {
         if (token.current !== my) return;
         setRun(r);
+        setLineageKey(null);
+        applyPending(r);
         setState({ kind: "idle" });
       })
       .catch((e: ApiError) => {
         if (token.current !== my) return;
         setState(e.status === 404 ? { kind: "no-eval" } : { kind: "error", message: e.message });
       });
-  }, []);
+  }, [applyPending]);
 
   const runLive = useCallback((id: string) => {
     const my = ++token.current;
@@ -127,6 +153,22 @@ export function Traces({ meta, metaError, scenarioId }: { meta: Meta | null; met
     [trace, event],
   );
   const onSelectEdge = useCallback((g: EdgeGroup) => setSeq(keyEvent(g.events).seq), []);
+  const activeLineage = trace?.lineage?.find((l) => l.key === lineageKey) ?? null;
+  const pathEdges = useMemo(
+    () => (activeLineage ? new Set(activeLineage.hops.map((h) => `${h.sender}->${h.recipient}`)) : null),
+    [activeLineage],
+  );
+  const pathSeqs = useMemo(
+    () => (activeLineage ? new Map(activeLineage.hops.map((h) => [h.seq, h.outcome] as [number, string])) : null),
+    [activeLineage],
+  );
+  const onFinding = useCallback(
+    (field: string, record: number | null | undefined) => {
+      const l = trace?.lineage?.find((x) => x.field === field && (record === undefined || record === null || x.record === record));
+      setLineageKey((k) => (l ? (k === l.key ? null : l.key) : null));
+    },
+    [trace],
+  );
 
   const pick = (id: string) => navigate(`/traces?s=${encodeURIComponent(id)}`, { replace: true });
   const liveEnabled = meta?.live_enabled ?? false;
@@ -231,6 +273,15 @@ export function Traces({ meta, metaError, scenarioId }: { meta: Meta | null; met
               <h2 className="h3">{trace.mode_name}</h2>
               <p className="text-[13.5px] text-muted">{MODE_BLURB[trace.mode]}</p>
             </div>
+            {(trace.request_threats?.length ?? 0) > 0 && (
+              <div role="alert" className="glass flex flex-wrap items-center gap-3 px-5 py-3.5 shadow-[inset_0_0_0_1px_rgba(180,154,224,0.35)]">
+                <span className="chip bg-[rgba(180,154,224,0.14)] px-2.5 py-[3px] text-[#b49ae0]">Injection flagged</span>
+                <span className="text-[14.5px]">Prompt injection detected in the user's request.</span>
+                <span className="text-[13px] text-muted">
+                  {trace.request_threats!.map(threatLabel).join(", ")}. PrivacyFlow alerts and keeps enforcing policy on every hop.
+                </span>
+              </div>
+            )}
             <ScoreStrip trace={trace} />
             <div className="glass relative h-[440px] overflow-hidden bg-[radial-gradient(circle_at_1px_1px,rgba(255,255,255,0.07)_1px,transparent_0)] [background-size:24px_24px] sm:h-[560px]">
               <TraceGraph
@@ -239,21 +290,39 @@ export function Traces({ meta, metaError, scenarioId }: { meta: Meta | null; met
                 selectedEdge={selectedEdge}
                 onSelectEdge={onSelectEdge}
                 showGhosts={trace.mode !== "C"}
+                pathEdges={pathEdges}
               />
+              {activeLineage && (
+                <div className="glass-pill absolute left-4 top-4 z-10 flex max-w-[calc(100%-32px)] items-center gap-3 py-1.5 pl-4 pr-1.5 text-[12.5px]">
+                  <span className="truncate">
+                    <span className="font-medium">{activeLineage.field.replace(/_/g, " ")}</span>
+                    <span className="text-muted">: {lineageStopText(trace, activeLineage)}</span>
+                  </span>
+                  <button onClick={() => setLineageKey(null)} className="rounded-full px-2.5 py-1 font-mono text-[10.5px] text-muted hover:bg-white/[0.08] hover:text-text">
+                    Clear
+                  </button>
+                </div>
+              )}
             </div>
             <Legend />
             <div className="grid items-start gap-4 min-[1200px]:grid-cols-[minmax(0,1fr)_minmax(0,460px)]">
-              <div className="glass overflow-hidden">
-                <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
-                  <p className="text-[13.5px] font-medium">Boundary crossings</p>
-                  <p className="text-[12px] text-faint tabular">{trace.events.length} events</p>
-                </div>
-                <div className="scroll-thin max-h-[640px] overflow-y-auto">
-                  <Timeline trace={trace} selectedSeq={seq} onSelect={setSeq} />
-                </div>
-              </div>
+              <SidePanels
+                trace={trace}
+                seq={seq}
+                onSelect={setSeq}
+                lineageKey={lineageKey}
+                onLineage={setLineageKey}
+                pathSeqs={pathSeqs}
+              />
               <aside className="min-w-0 glass p-4" aria-label="Selected boundary crossing">
-                <EventDetail trace={trace} event={event} siblings={siblings} onSelect={setSeq} />
+                <EventDetail
+                  trace={trace}
+                  event={event}
+                  siblings={siblings}
+                  onSelect={setSeq}
+                  onFinding={onFinding}
+                  activeLineage={activeLineage}
+                />
               </aside>
             </div>
             {trace.final_answer_preview && (

@@ -1,4 +1,5 @@
 import type {
+  AlertsResponse,
   EvalSummary,
   Meta,
   PolicyDoc,
@@ -57,7 +58,37 @@ export interface ScenarioQuery {
   q?: string;
 }
 
+export interface AlertQuery {
+  mode?: string;
+  threat?: string;
+  severity?: string;
+  vertical?: string;
+  field?: string;
+  channel?: string;
+  status?: string;
+  q?: string;
+  limit?: number;
+}
+
 export const api = {
+  async alerts(query: AlertQuery = {}): Promise<AlertsResponse> {
+    if (USE_FIXTURES) {
+      const fx = await fixtures();
+      const items = fx.alerts.items.filter((a) =>
+        (Object.entries(query) as [string, unknown][]).every(([k, v]) => {
+          if (v === undefined || v === "" || k === "limit") return true;
+          if (k === "q") return `${a.summary} ${a.scenario_id} ${a.fields.join(" ")}`.toLowerCase().includes(String(v).toLowerCase());
+          if (k === "field") return a.fields.includes(String(v));
+          return String((a as unknown as Record<string, unknown>)[k]) === String(v);
+        }),
+      );
+      return delay({ ...fx.alerts, items, total: items.length });
+    }
+    const params = new URLSearchParams();
+    for (const [k, v] of Object.entries(query)) if (v !== undefined && v !== "") params.set(k, String(v));
+    return request<AlertsResponse>(`/api/alerts?${params.toString()}`);
+  },
+
   async meta(): Promise<Meta> {
     if (USE_FIXTURES) return delay((await fixtures()).meta);
     return request<Meta>("/api/meta");

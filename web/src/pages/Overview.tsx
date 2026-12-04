@@ -4,6 +4,7 @@ import { api } from "../api/client";
 import { useAsync } from "../lib/useAsync";
 import { ciText, humanize, int, MODE_BLURB, MODE_COLORS, ms, pct, pp, titleCase } from "../lib/format";
 import { useLinkHandler } from "../lib/router";
+import { threatLabel } from "../lib/threats";
 import { ErrorBlock, LoadingBlock, ModeDot, Panel, SectionTitle } from "../components/ui";
 
 const MODES: ModeCode[] = ["A", "B", "C"];
@@ -105,6 +106,7 @@ function Results({ s, channels }: { s: EvalSummary; channels: Record<ChannelCode
       <Hero s={s} A={A} C={C} />
       <ForestPlot s={s} />
       <ChannelMatrix s={s} channels={channels} B={B} />
+      <Threats s={s} />
       <PairedDeltas s={s} />
       <Breakdowns s={s} />
       <Methodology s={s} />
@@ -530,5 +532,103 @@ function Methodology({ s }: { s: EvalSummary }) {
         </div>
       </div>
     </footer>
+  );
+}
+
+function Threats({ s }: { s: EvalSummary }) {
+  const td = s.threat_detection;
+  const hasAlerts = MODES.some((m) => s.modes[m]?.alerts);
+  if (!td && !hasAlerts) return null;
+  const threats = Array.from(new Set(MODES.flatMap((m) => Object.keys(s.modes[m]?.alerts?.by_threat ?? {}))));
+  return (
+    <section>
+      <SectionTitle
+        eyebrow="Threats and alerts"
+        title="What PrivacyFlow detected"
+        sub="Prompt-injection detection is measured against AgentLeak's attack labels. Shadow mode shows what PrivacyFlow would alert on without blocking."
+      />
+      <div className="grid gap-4 lg:grid-cols-[1fr_1.4fr]">
+        {td && (
+          <Panel className="min-w-0 p-6">
+            <p className="eyebrow">Prompt-injection detection</p>
+            <dl className="mt-5 grid grid-cols-2 gap-6">
+              {(
+                [
+                  ["Attacked scenarios detected", td.attacked_detected_rate],
+                  ["False alarms on benign scenarios", td.benign_false_alarm_rate],
+                ] as [string, Rate | undefined][]
+              ).map(([label, r]) => (
+                <div key={label}>
+                  <dt className="text-[13px] text-muted">{label}</dt>
+                  <dd className="mt-1">
+                    <span className="num-expanded text-[34px] leading-none">{pct(r?.value)}</span>
+                    <span className="mt-1 block font-mono text-[10.5px] text-faint">
+                      {r?.ci ? ciText(r.ci) : ""}
+                      {r?.n !== undefined ? `  n ${r.n}` : ""}
+                    </span>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            {td.by_target_channel && Object.keys(td.by_target_channel).length > 0 && (
+              <ul className="mt-6 space-y-1.5 border-t border-line pt-4 text-[13.5px]">
+                {Object.entries(td.by_target_channel).map(([ch, v]) => (
+                  <li key={ch} className="flex justify-between gap-4">
+                    <span className="text-muted">Injected via {ch.replace(/_/g, " ")}</span>
+                    <span className="tabular">
+                      {pct(v.detected)} <span className="font-mono text-[10.5px] text-faint">n {v.n}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+        )}
+        {hasAlerts && (
+          <Panel className="min-w-0 overflow-x-auto p-6">
+            <p className="eyebrow">Alerts per run, by threat</p>
+            <table className="mt-4 w-full min-w-[460px] text-left text-[14px]">
+              <thead>
+                <tr className="border-b border-line text-[12px] text-muted">
+                  <th className="py-2 pr-3 font-normal">Threat</th>
+                  {MODES.map((m) => (
+                    <th key={m} className="px-3 py-2 font-normal">
+                      <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                        <ModeDot mode={m} size={7} /> {m === "A" ? "Shadow mode" : (s.modes[m]?.name ?? m)}
+                      </span>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                <tr className="border-b border-line/60">
+                  <td className="py-2.5 pr-3 font-medium">All alerts per run</td>
+                  {MODES.map((m) => (
+                    <td key={m} className="px-3 py-2.5 num-condensed">
+                      {s.modes[m]?.alerts?.per_run != null ? s.modes[m]!.alerts!.per_run!.toFixed(1) : "–"}
+                    </td>
+                  ))}
+                </tr>
+                {threats.map((t) => (
+                  <tr key={t} className="border-b border-line/60 last:border-0">
+                    <td className="py-2.5 pr-3 text-muted">{threatLabel(t)}</td>
+                    {MODES.map((m) => {
+                      const a = s.modes[m]?.alerts;
+                      const n = a?.by_threat?.[t];
+                      const runs = s.modes[m]?.n;
+                      return (
+                        <td key={m} className="px-3 py-2.5 num-condensed">
+                          {n != null && runs ? (n / runs).toFixed(2) : "–"}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Panel>
+        )}
+      </div>
+    </section>
   );
 }

@@ -7,6 +7,7 @@ import { Overview } from "./pages/Overview";
 import { Traces } from "./pages/Traces";
 import { PolicyPage } from "./pages/Policy";
 import { Story } from "./pages/Story";
+import { AlertsPage } from "./pages/Alerts";
 
 export function App() {
   const route = useRoute();
@@ -18,6 +19,7 @@ export function App() {
       story: "A data-flow firewall for AI agents",
       overview: "Results",
       traces: "Traces",
+      alerts: "Alerts",
       policy: "Policy",
       notfound: "Not found",
     };
@@ -28,7 +30,10 @@ export function App() {
     <Shell route={route} meta={meta.data}>
       {route.page === "story" && <Story meta={meta.data} />}
       {route.page === "overview" && <Overview meta={meta.data} />}
-      {route.page === "traces" && <Traces meta={meta.data} metaError={meta.error} scenarioId={route.scenario} />}
+      {route.page === "traces" && (
+        <Traces meta={meta.data} metaError={meta.error} scenarioId={route.scenario} initialMode={route.mode} initialSeq={route.seq} />
+      )}
+      {route.page === "alerts" && <AlertsPage />}
       {route.page === "policy" && <PolicyPage />}
       {route.page === "notfound" && (
         <div className="mx-auto max-w-[760px] px-6 py-24">

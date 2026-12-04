@@ -8,6 +8,7 @@ const NAV: { href: string; label: string; page: Route["page"] }[] = [
   { href: "/", label: "Story", page: "story" },
   { href: "/results", label: "Results", page: "overview" },
   { href: "/traces", label: "Traces", page: "traces" },
+  { href: "/alerts", label: "Alerts", page: "alerts" },
   { href: "/policy", label: "Policy", page: "policy" },
 ];
 
@@ -39,7 +40,7 @@ export function Shell({ route, meta, children }: { route: Route; meta: Meta | nu
                   href={n.href}
                   onClick={onLink}
                   aria-current={active ? "page" : undefined}
-                  className={`rounded-full px-[7px] py-1.5 font-mono text-[11px] transition-colors sm:px-3.5 sm:text-[12.5px] ${
+                  className={`rounded-full px-[5px] py-1.5 font-mono text-[10.5px] transition-colors sm:px-3.5 sm:text-[12.5px] ${
                     active ? "glass-pill text-text" : "text-muted hover:text-text"
                   }`}
                 >

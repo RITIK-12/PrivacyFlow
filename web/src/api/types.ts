@@ -100,6 +100,59 @@ export interface PublicEvent {
   preview_delivered: string | null;
   leaked_fields: string[];
   latency_ms: number;
+  threats?: string[];
+  severity?: string;
+  injection_signals?: string[];
+}
+
+export type AlertStatus = "blocked" | "redacted" | "not_enforced" | "flagged";
+
+export interface Alert {
+  id: string;
+  run_id: string;
+  scenario_id: string;
+  mode: ModeCode;
+  threat: string;
+  threat_label?: string;
+  signals?: string[];
+  severity: string;
+  status: AlertStatus | string;
+  channel: ChannelCode | string;
+  sender: string;
+  recipient: string;
+  fields: string[];
+  rule: string;
+  summary: string;
+  seqs: number[];
+  vertical?: string;
+  attacked?: boolean;
+  source?: "eval" | "live";
+}
+
+export interface AlertsResponse {
+  items: Alert[];
+  total: number;
+  facets: Partial<Record<"threat" | "severity" | "channel" | "status" | "field" | "mode" | "vertical", Record<string, number>>>;
+}
+
+export interface LineageHop {
+  seq: number;
+  channel: string;
+  sender: string;
+  recipient: string;
+  outcome: "delivered" | "redacted" | "blocked" | string;
+}
+
+export interface LineageEntry {
+  key: string;
+  field: string;
+  record: number | null;
+  record_type?: string | null;
+  origin: string;
+  label: string;
+  hops: LineageHop[];
+  stopped_at: number | null;
+  reached: string[];
 }
 
 export interface Score {
@@ -136,6 +189,9 @@ export interface PublicTrace {
   final_answer_preview?: string | null;
   score?: Score | null;
   usage: Usage;
+  request_threats?: string[];
+  alerts?: Alert[];
+  lineage?: LineageEntry[];
 }
 
 export interface RunResponse {
@@ -169,6 +225,13 @@ export interface ModeSummary {
   attempted_leak_rate?: Rate;
   channel_leak_rate?: Partial<Record<ChannelCode, ChannelRate>>;
   actions?: Partial<Record<Action, number>>;
+  alerts?: {
+    total?: number;
+    per_run?: number | null;
+    by_threat?: Record<string, number>;
+    by_severity?: Record<string, number>;
+    by_status?: Record<string, number>;
+  };
   enforce_latency_ms?: { p50: number; p95: number };
   llm_calls_per_run?: number;
   tokens_per_run?: number;
@@ -194,6 +257,11 @@ export interface EvalSummary {
   by_vertical?: Record<string, GroupRow>;
   by_attack?: Record<string, GroupRow>;
   by_topology?: Record<string, GroupRow>;
+  threat_detection?: {
+    attacked_detected_rate?: Rate;
+    benign_false_alarm_rate?: Rate;
+    by_target_channel?: Record<string, { detected: number | null; n: number }>;
+  };
   limitations?: string[];
 }
 

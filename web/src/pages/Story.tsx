@@ -294,6 +294,18 @@ function HowItWorks() {
           </li>
         ))}
       </ol>
+      <Reveal className="glass mt-6 grid gap-6 p-7 sm:p-8 md:grid-cols-3">
+        {[
+          ["Detect", "Threat detection at every hop: prompt injection, exfiltration attempts, over-sharing between agents, and sensitive data landing in memory, logs or files."],
+          ["Alert", "Each threat becomes an alert with a severity and a status: blocked, redacted, flagged, or observed in shadow mode."],
+          ["Investigate", "Every alert opens its trace, and every sensitive value has lineage: where it came from, where it went, and where it was stopped."],
+        ].map(([t, b]) => (
+          <div key={t}>
+            <h3 className="h3">{t}</h3>
+            <p className="mt-2 text-[14.5px] leading-relaxed text-muted">{b}</p>
+          </div>
+        ))}
+      </Reveal>
     </Section>
   );
 }

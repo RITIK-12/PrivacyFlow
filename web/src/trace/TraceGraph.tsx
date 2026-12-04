@@ -36,6 +36,9 @@ type PFEdgeData = {
   selected: boolean;
   dim: boolean;
   showGhost: boolean;
+  onPath: boolean;
+  pathActive: boolean;
+  critical: boolean;
   onSelect: (g: EdgeGroup) => void;
 };
 type PFEdge = Edge<PFEdgeData, "pf">;
@@ -116,7 +119,7 @@ const DASH: Record<Outcome, string | undefined> = { leak: "7 6", block: "3 6", r
 
 const PFEdgeView = memo(function PFEdgeView({ sourceX, sourceY, targetX, targetY, data, markerEnd }: EdgeProps<PFEdge>) {
   if (!data) return null;
-  const { group, sizeS, sizeT, offset, selected, dim, showGhost, onSelect } = data;
+  const { group, sizeS, sizeT, offset, selected, dim, showGhost, onSelect, onPath, pathActive, critical } = data;
   const mx = (sourceX + targetX) / 2;
   const my = (sourceY + targetY) / 2;
   const dx = targetX - sourceX;
@@ -145,9 +148,14 @@ const PFEdgeView = memo(function PFEdgeView({ sourceX, sourceY, targetX, targetY
         interactionWidth={18}
         style={{
           stroke: color,
-          strokeWidth: selected ? width + 1.2 : width,
+          strokeWidth: onPath ? width + 2 : selected ? width + 1.2 : width,
+          filter: onPath
+            ? "drop-shadow(0 0 6px rgba(239,237,230,0.55))"
+            : critical
+              ? "drop-shadow(0 0 5px rgba(229,83,75,0.65))"
+              : undefined,
           strokeDasharray: DASH[group.outcome],
-          opacity: dim ? (group.outcome === "allow" ? 0.4 : 0.8) : group.outcome === "allow" ? 0.6 : 1,
+          opacity: pathActive ? (onPath ? 1 : 0.14) : dim ? (group.outcome === "allow" ? 0.4 : 0.8) : group.outcome === "allow" ? 0.6 : 1,
           animation: group.outcome === "leak" ? "pf-dash 0.9s linear infinite" : undefined,
         }}
       />
@@ -155,7 +163,7 @@ const PFEdgeView = memo(function PFEdgeView({ sourceX, sourceY, targetX, targetY
         <button
           type="button"
           onClick={() => onSelect(group)}
-          className={`nodrag nopan absolute flex flex-col items-center gap-1 rounded-md transition-opacity ${dim ? "opacity-80" : "opacity-100"}`}
+          className={`nodrag nopan absolute flex flex-col items-center gap-1 rounded-md transition-opacity ${pathActive && !onPath ? "opacity-20" : dim ? "opacity-80" : "opacity-100"}`}
           style={{ transform: `translate(-50%, -50%) translate(${lx}px, ${ly}px)`, pointerEvents: "all" }}
           aria-label={`${group.sender} to ${group.recipient}: ${group.channels.join(", ")}, ${group.outcome}`}
         >
@@ -194,11 +202,13 @@ export function TraceGraph({
   selectedEdge,
   onSelectEdge,
   showGhosts,
+  pathEdges = null,
 }: {
   trace: PublicTrace;
   selectedEdge: string | null;
   onSelectEdge: (g: EdgeGroup) => void;
   showGhosts: boolean;
+  pathEdges?: Set<string> | null;
 }) {
   const groups = useMemo(() => groupEdges(trace), [trace]);
   const pos = useMemo(() => layout(trace.nodes), [trace.nodes]);
@@ -246,11 +256,14 @@ export function TraceGraph({
             selected: g.id === selectedEdge,
             dim: sel ? g.id !== sel.id : false,
             showGhost: showGhosts && (groups.length <= 9 || g.id === selectedEdge),
+            onPath: pathEdges?.has(g.id) ?? false,
+            pathActive: !!pathEdges,
+            critical: g.events.some((e) => e.severity === "critical"),
             onSelect: onSelectEdge,
           },
         };
       });
-  }, [groups, trace.nodes, selectedEdge, sel, showGhosts, onSelectEdge]);
+  }, [groups, trace.nodes, selectedEdge, sel, showGhosts, onSelectEdge, pathEdges]);
 
   return (
     <ReactFlow
