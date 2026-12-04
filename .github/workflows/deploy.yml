@@ -99,6 +99,11 @@ jobs:
           gcloud storage buckets describe "gs://${BUCKET}" --project "${PROJECT_ID}" >/dev/null 2>&1 \
             || gcloud storage buckets create "gs://${BUCKET}" --project "${PROJECT_ID}" --location "${REGION}" --uniform-bucket-level-access
           echo "TF_STATE_BUCKET=${BUCKET}" >> "$GITHUB_ENV"
+          # Deploy jobs are serialized by the concurrency group, so a lock found here was left by a cancelled run.
+          if gcloud storage ls "gs://${BUCKET}/privacyflow/default.tflock" >/dev/null 2>&1; then
+            echo "Removing stale Terraform lock left by a cancelled run"
+            gcloud storage rm "gs://${BUCKET}/privacyflow/default.tflock" --quiet
+          fi
 
       - name: Terraform init and base infrastructure
         working-directory: infra/terraform

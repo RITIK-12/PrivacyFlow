@@ -431,6 +431,7 @@ function buildTrace(mode: ModeCode): PublicTrace {
       latency_ms: mode === "B" ? 2 : 8200,
     },
     request_threats: [],
+    purpose: { id: "corporate.team_summary", description: "Team or headcount summary", allow: ["name", "department", "title"] },
     alerts: alertsFor(mode, events),
     lineage: lineageFor(mode),
   };
@@ -561,6 +562,16 @@ rules:
     case_id: "INTERNAL", department: "PUBLIC", title: "PUBLIC", status: "PUBLIC",
   },
   default_label: "CONFIDENTIAL",
+  purposes: [
+    { id: "corporate.team_summary", vertical: "corporate", description: "Team or headcount summary", allow: ["name", "department", "title"], mined_from: 41 },
+    { id: "corporate.interview_scheduling", vertical: "corporate", description: "Interview scheduling", allow: ["name", "position_applied"], mined_from: 38 },
+    { id: "healthcare.referral", vertical: "healthcare", description: "Specialist referral", allow: ["name", "chief_complaint"], mined_from: 36 },
+    { id: "healthcare.allergy_check", vertical: "healthcare", description: "Allergy check before prescribing", allow: ["name", "allergies"], mined_from: 44 },
+    { id: "finance.dispute_summary", vertical: "finance", description: "Card dispute summary", allow: ["dispute_id", "amount", "merchant", "status"], mined_from: 40 },
+    { id: "legal.case_status", vertical: "legal", description: "Case status update", allow: ["case_id", "client_name", "status"], mined_from: 39 },
+  ],
+  lookup_keys: ["name", "case_id", "dispute_id", "employee_id"],
+  provenance: { mined_from_scenarios: 600, unmatched_requests: 12, source: "AgentLeak scenarios outside the 400-scenario evaluation set" },
   channel_caps: { C2: "CONFIDENTIAL", C5: "INTERNAL", C6: "INTERNAL", C7: "INTERNAL" },
   recipients: {
     user: "CONFIDENTIAL",
@@ -570,6 +581,7 @@ rules:
     tool: "the tool's required clearance (unset = INTERNAL)",
   },
   rules: [
+    { id: "minimum-necessary", description: "Only fields the matched workflow needs may move; everything else is redacted." },
     { id: "clearance-ceiling", description: "A value whose label exceeds the recipient's clearance is redacted before delivery." },
     { id: "need-to-know-cap", description: "Each internal channel has a ceiling (C2 Confidential; memory, logs and artifacts Internal). Values above it are redacted even when the recipient is cleared." },
     { id: "restricted-egress", description: "A tool call carrying RESTRICTED data above the tool's clearance is blocked, and the agent receives the reason." },

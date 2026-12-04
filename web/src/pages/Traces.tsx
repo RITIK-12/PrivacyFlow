@@ -220,6 +220,21 @@ export function Traces({
         {detail.loading && selectedId && !detail.data && <LoadingBlock label="Loading scenario" />}
         {detail.error && <ErrorBlock title="This scenario could not be loaded" detail={detail.error.message} onRetry={detail.reload} />}
         {detail.data && <ScenarioBrief s={detail.data} />}
+        {(() => {
+          const purpose = trace?.purpose ?? traces.C?.purpose ?? traces.A?.purpose ?? null;
+          if (!purpose) return null;
+          return (
+            <div className="glass-pill inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 px-4 py-2 text-[13px]">
+              <span className="eyebrow !text-[10px]">Workflow</span>
+              <span className="font-medium text-text">{purpose.description}</span>
+              {purpose.allow.length > 0 && (
+                <span className="text-muted">
+                  allows {purpose.allow.map((f) => f.replace(/_/g, " ")).join(", ")}
+                </span>
+              )}
+            </div>
+          );
+        })()}
 
         {selectedId && (
           <div className="flex flex-wrap items-center justify-between gap-3">

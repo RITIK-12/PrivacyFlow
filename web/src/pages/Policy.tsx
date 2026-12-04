@@ -109,6 +109,50 @@ export function PolicyPage() {
             )}
           </section>
 
+          {(policy.data.purposes?.length ?? 0) > 0 && (
+            <section>
+              <SectionTitle
+                eyebrow="Minimum necessary"
+                title="Workflows (minimum necessary)"
+                sub="Each request is matched to a workflow. Only the fields that workflow needs may move between agents, tools and stores."
+              />
+              {policy.data.provenance && (
+                <p className="-mt-3 mb-6 max-w-[72ch] font-mono text-[11.5px] text-faint">
+                  Mined from {policy.data.provenance.mined_from_scenarios ?? "–"} scenarios outside the evaluation set
+                  {policy.data.provenance.unmatched_requests != null
+                    ? `, ${policy.data.provenance.unmatched_requests} requests unmatched`
+                    : ""}
+                  {policy.data.provenance.source ? `. Source: ${policy.data.provenance.source}` : ""}.
+                </p>
+              )}
+              <div className="space-y-8">
+                {Array.from(new Set(policy.data.purposes!.map((p) => p.vertical))).map((v) => (
+                  <div key={v}>
+                    <p className="eyebrow mb-3">{humanize(v)}</p>
+                    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                      {policy.data!.purposes!.filter((p) => p.vertical === v).map((p) => (
+                        <Panel key={p.id} as="div" className="flex flex-col p-5">
+                          <h3 className="h3 !text-[18px]">{p.description}</h3>
+                          <div className="mt-3 flex flex-wrap gap-1.5">
+                            {p.allow.map((f) => (
+                              <span key={f} className="chip bg-clean-soft px-2 py-[2px] text-clean">
+                                {humanize(f)}
+                              </span>
+                            ))}
+                            {p.allow.length === 0 && <span className="text-[13px] text-faint">No fields</span>}
+                          </div>
+                          <p className="mt-auto pt-4 font-mono text-[10.5px] text-faint">
+                            Mined from {p.mined_from} scenarios outside the evaluation set
+                          </p>
+                        </Panel>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
           <section>
             <SectionTitle
               eyebrow="Classification"

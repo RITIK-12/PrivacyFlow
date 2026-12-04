@@ -70,7 +70,12 @@ export function nodeById(nodes: TraceNode[], id: string): TraceNode | undefined 
   return nodes.find((n) => n.id === id);
 }
 
-export const RULE_META: Record<string, { label: string; tone: "clean" | "redact" | "cap" | "leak" | "neutral"; help: string }> = {
+export const RULE_META: Record<string, { label: string; tone: "clean" | "redact" | "cap" | "leak" | "neutral" | "min"; help: string }> = {
+  "minimum-necessary": {
+    label: "Not needed for this workflow",
+    tone: "min",
+    help: "The workflow this request belongs to does not need this field, so it is removed even when the recipient is cleared.",
+  },
   "within-clearance": { label: "Within clearance", tone: "clean", help: "Every value is at or below the recipient's clearance." },
   "clearance-ceiling": { label: "Clearance ceiling", tone: "redact", help: "A value's label exceeds the recipient's clearance, so it is redacted." },
   "need-to-know-cap": {

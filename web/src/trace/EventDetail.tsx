@@ -12,6 +12,7 @@ const TONE: Record<string, string> = {
   clean: "text-clean ring-clean/35 bg-clean-soft",
   redact: "text-redact ring-redact/40 bg-redact-soft",
   cap: "text-cap ring-cap/40 bg-cap-soft",
+  min: "text-[#e09a7d] ring-[#e09a7d]/40 bg-[rgba(184,70,42,0.16)]",
   leak: "text-leak ring-leak/40 bg-leak-soft",
   neutral: "text-muted ring-line-strong bg-white/[0.03]",
 };
@@ -23,6 +24,12 @@ export function RuleChip({ rule }: { rule: string }) {
       className={`chip inline-flex items-center gap-1.5 px-2.5 py-[3px] ring-1 ${TONE[m.tone]}`}
       title={m.help}
     >
+      {m.tone === "min" && (
+        <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true">
+          <circle cx="6" cy="6" r="4.6" fill="none" stroke="currentColor" strokeWidth="1.4" />
+          <path d="M3.5 6h5" stroke="currentColor" strokeWidth="1.4" />
+        </svg>
+      )}
       {m.tone === "cap" && (
         <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true">
           <path d="M1 4h10M1 4v6h10V4" fill="none" stroke="currentColor" strokeWidth="1.4" />

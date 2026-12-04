@@ -190,6 +190,7 @@ export interface PublicTrace {
   score?: Score | null;
   usage: Usage;
   request_threats?: string[];
+  purpose?: { id: string; description: string; allow: string[] } | null;
   alerts?: Alert[];
   lineage?: LineageEntry[];
 }
@@ -274,4 +275,7 @@ export interface PolicyDoc {
   recipients: Record<string, string>;
   channel_caps?: Partial<Record<ChannelCode, string>>;
   rules: { id: string; description: string }[];
+  purposes?: { id: string; vertical: string; description: string; allow: string[]; mined_from: number }[];
+  lookup_keys?: string[];
+  provenance?: { mined_from_scenarios?: number; unmatched_requests?: number; source?: string };
 }
