@@ -152,7 +152,7 @@ def aggregate(path: Path) -> dict:
             "model": meta_in.get("model"), "judge_model": meta_in.get("judge_model"),
             "policy_version": meta_in.get("policy_version"), "policy_hash": meta_in.get("policy_hash"),
             "dataset": "AgentLeak scenarios_full_1000.jsonl", "dataset_commit": DATASET_COMMIT,
-            "split": meta_in.get("split"), "n_scenarios": n, "n_rows": len(rows), "seed": SPLIT_SEED,
+            "split": meta_in.get("split"), "subset": meta_in.get("subset", "all"), "n_scenarios": n, "n_rows": len(rows), "seed": SPLIT_SEED,
             "bootstrap_resamples": B, "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         },
         "modes": modes,

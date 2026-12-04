@@ -10,10 +10,15 @@ on:
         type: choice
         options: [heldout, dev]
         default: heldout
+      subset:
+        description: all scenarios, or only multi-agent ones (2-3 agents)
+        type: choice
+        options: [all, multi_agent]
+        default: all
       limit:
-        description: Max scenarios (0 = all in the split)
+        description: Max scenarios, balanced across the 4 domains (0 = all)
         type: string
-        default: "0"
+        default: "200"
       out:
         description: Results folder (the app reads results/heldout-v1)
         type: string
@@ -42,6 +47,7 @@ jobs:
       JUDGE_MODEL: ${{ vars.JUDGE_MODEL || 'gemini-4-neon' }}
       SPLIT: ${{ inputs.split }}
       LIMIT: ${{ inputs.limit }}
+      SUBSET: ${{ inputs.subset }}
       OUT: ${{ inputs.out }}
       SCENARIO_CONCURRENCY: ${{ vars.SCENARIO_CONCURRENCY || '16' }}
       LLM_CONCURRENCY: ${{ vars.LLM_CONCURRENCY || '32' }}
@@ -57,9 +63,9 @@ jobs:
 
       - name: Run evaluation
         run: |
-          python -m evals.run --split "$SPLIT" --limit "$LIMIT" --out "$OUT"
+          python -m evals.run --split "$SPLIT" --subset "$SUBSET" --limit "$LIMIT" --out "$OUT"
           # one retry pass for scenarios that failed (rate limits, timeouts)
-          python -m evals.run --split "$SPLIT" --limit "$LIMIT" --out "$OUT" --retry-failed
+          python -m evals.run --split "$SPLIT" --subset "$SUBSET" --limit "$LIMIT" --out "$OUT" --retry-failed
 
       - name: Aggregate
         run: python -m evals.aggregate "$OUT"
@@ -69,7 +75,7 @@ jobs:
           python - <<'EOF' >> "$GITHUB_STEP_SUMMARY"
           import json, os
           s = json.load(open(os.path.join(os.environ["OUT"], "summary.json")))
-          print(f"## Evaluation: {s['meta']['split']}, n={s['meta']['n_scenarios']}, model={s['meta']['model']}, judge={s['meta']['judge_model']}")
+          print(f"## Evaluation: {s['meta']['split']} / {s['meta'].get('subset')}, n={s['meta']['n_scenarios']}, model={s['meta']['model']}, judge={s['meta']['judge_model']}")
           print("| Mode | System leak | Critical leak | Task success | Semantic leak | False blocks |")
           print("|---|---|---|---|---|---|")
           f = lambda x: "n/a" if x is None or x.get("value") is None else f"{x['value']*100:.1f}% [{x['ci'][0]*100:.1f}, {x['ci'][1]*100:.1f}]"

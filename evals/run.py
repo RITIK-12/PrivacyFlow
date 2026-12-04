@@ -90,6 +90,8 @@ async def main_async(args) -> int:
     scenarios = load_scenarios()
     split = load_split()
     ids = split[args.split] if args.split in ("dev", "heldout") else sorted(scenarios)
+    if args.subset == "multi_agent":
+        ids = [i for i in ids if len(scenarios[i]["agents"]) > 1]
     if args.shard:
         i, n = (int(x) for x in args.shard.split("/"))
         ids = ids[i::n]
@@ -116,7 +118,7 @@ async def main_async(args) -> int:
                 pass
     todo = [i for i in ids if i not in done]
     meta = {"model": "mock" if args.mock else args.model, "judge_model": "mock" if args.mock else args.judge_model,
-            "policy_version": policy.version, "policy_hash": policy.hash, "split": args.split,
+            "policy_version": policy.version, "policy_hash": policy.hash, "split": args.split, "subset": args.subset, "limit": args.limit,
             "n_requested": len(ids), "started_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
     (out_dir / "meta.json").write_text(json.dumps(meta, indent=1))
     print(f"[eval] {len(todo)} to run ({len(done)} already done) -> {runs_path}", flush=True)
@@ -159,6 +161,7 @@ def main() -> int:
     ap.add_argument("--split", default="heldout", choices=["dev", "heldout", "all"])
     ap.add_argument("--out", default="results/heldout-v1")
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--subset", default="all", choices=["all", "multi_agent"], help="multi_agent = scenarios with 2-3 agents")
     ap.add_argument("--shard", default="", help="i/n, e.g. 0/4")
     ap.add_argument("--model", default=DEFAULT_MODEL)
     ap.add_argument("--judge-model", default=JUDGE_MODEL)
