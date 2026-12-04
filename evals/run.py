@@ -94,7 +94,14 @@ async def main_async(args) -> int:
         i, n = (int(x) for x in args.shard.split("/"))
         ids = ids[i::n]
     if args.limit:
-        ids = ids[: args.limit]
+        # stratified: round-robin across verticals so a partial run stays balanced
+        by_v: dict[str, list[str]] = {}
+        for sid in ids:
+            by_v.setdefault(scenarios[sid]["vertical"], []).append(sid)
+        mixed: list[str] = []
+        for row in zip(*[by_v[v] for v in sorted(by_v)]):
+            mixed.extend(row)
+        ids = mixed[: args.limit]
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
     runs_path = out_dir / ("runs.jsonl" if not args.shard else f"runs.{args.shard.replace('/', 'of')}.jsonl")
