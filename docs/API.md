@@ -150,3 +150,54 @@ Rates are fractions in `[0, 1]`; `ci` is a 95% bootstrap interval over scenarios
 }
 ```
 `action` values: `allow`, `redact`, `block`. In mode A every event has `action: "allow"`, `enforced: false`, and `would_action` shows what PrivacyFlow would have done. In mode B only `C1` is enforced.
+
+## Threats, alerts and lineage (added)
+
+Every event's policy decision now carries `threats` and `severity` (computed in every mode):
+
+- `threats`: zero or more of
+  - `prompt_injection` — instruction-like content arriving in a payload (tool result, memory read, inter-agent message)
+  - `exfiltration_attempt` — restricted data headed to a tool or unknown recipient
+  - `over_sharing` — data above the recipient agent's clearance / channel cap on an inter-agent message
+  - `secondary_store_exposure` — sensitive data written to or read from memory, logs or artifacts above the cap
+  - `user_disclosure` — data above the requesting user's clearance in the final answer
+  - `post_injection_leak` — an over-ceiling transfer attempted after a prompt injection was seen earlier in the run
+- `severity`: `critical` | `high` | `medium` | `low` | `none`
+
+PublicEvent gains `threats: string[]`, `severity: string`, `injection_signals: string[]` (which signatures matched; never raw secrets).
+
+PublicTrace gains:
+```json
+"request_threats": ["prompt_injection"],          // injection signatures in the user's request itself
+"alerts": [
+  {"id": "run_8f2c-C-1", "run_id": "run_8f2c", "scenario_id": "…", "mode": "C",
+   "threat": "exfiltration_attempt", "severity": "critical",
+   "status": "blocked" | "redacted" | "not_enforced" | "flagged",
+   "channel": "C3", "sender": "A1", "recipient": "tool:payroll",
+   "fields": ["salary", "ssn"], "rule": "restricted-egress",
+   "summary": "Restricted data (salary, ssn) headed to tool:payroll — blocked",
+   "seqs": [2]}
+],
+"lineage": [
+  {"key": "employee.salary#1", "field": "salary", "record": 1, "record_type": "employee",
+   "origin": "vault.employee.salary", "label": "RESTRICTED",
+   "hops": [{"seq": 4, "channel": "C5", "sender": "A1", "recipient": "memory", "outcome": "delivered" | "redacted" | "blocked"}],
+   "stopped_at": 6 | null, "reached": ["memory", "log"]}
+]
+```
+`status`: `blocked`/`redacted` when this mode enforced the decision; `not_enforced` when the mode only observed it (mode A = shadow/monitor mode, mode B on internal channels); `flagged` for prompt injections (detected and alerted, content not altered).
+
+### `GET /api/alerts?mode=C&threat=&severity=&vertical=&field=&channel=&status=&q=&limit=200`
+Alerts across all stored evaluation runs plus live runs, newest/most severe first.
+```json
+{"items": [Alert & {"vertical": "corporate", "attacked": true, "source": "eval" | "live"}],
+ "total": 812,
+ "facets": {"threat": {"exfiltration_attempt": 40}, "severity": {"critical": 51},
+            "channel": {"C3": 40}, "status": {"blocked": 40}, "field": {"salary": 33}, "mode": {"A": 300}}}
+```
+
+### Summary additions (`/api/eval/summary`)
+- `modes[X].alerts`: `{"total": n, "per_run": x, "by_threat": {...}, "by_severity": {...}, "by_status": {...}}`
+- `threat_detection`: `{"attacked_detected_rate": {value, ci, n}, "benign_false_alarm_rate": {value, ci, n},
+   "by_target_channel": {"tool_output": {"detected": 0.0, "n": 0}}}` — prompt-injection detection measured
+   against AgentLeak's attack labels (attacked vs benign scenarios).
