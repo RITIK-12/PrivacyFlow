@@ -25,14 +25,14 @@ function Section({ id, eyebrow, title, children, sub }: { id: string; eyebrow: s
 
 function Ctas({ meta }: { meta: Meta | null }) {
   const onLink = useLinkHandler();
-  const demo = meta?.demo_scenarios?.[0];
-  const live = demo ? `/traces?s=${encodeURIComponent(demo)}` : "/traces";
+  void meta;
+  const live = "#live";
   return (
     <div className="flex flex-wrap items-center gap-3">
       <a href={live} onClick={onLink} className="btn-primary px-5 py-2.5 text-[15px]">
         See it live
       </a>
-      <a href="/results" onClick={onLink} className="btn-glass px-5 py-2.5 text-[15px]">
+      <a href="#results" onClick={onLink} className="btn-glass px-5 py-2.5 text-[15px]">
         Results
       </a>
     </div>
@@ -397,7 +397,7 @@ function Evidence() {
       )}
       {summary.data && <EvidenceNumbers s={summary.data} />}
       <Reveal className="mt-6">
-        <a href="/results" onClick={onLink} className="btn-glass px-4 py-2 text-[14px]">
+        <a href="#results" onClick={onLink} className="btn-glass px-4 py-2 text-[14px]">
           Open the full results
         </a>
       </Reveal>

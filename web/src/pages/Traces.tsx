@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { Meta, ModeCode, RunResponse } from "../api/types";
+import type { Meta, ModeCode, PublicEvent, PublicTrace, RunResponse, ScenarioDetail, TraceNode } from "../api/types";
+import { subscribeLive } from "../lib/live";
 import { api, ApiError } from "../api/client";
 import { useAsync } from "../lib/useAsync";
-import { navigate } from "../lib/router";
 import { IconPlay, IconReplay } from "../components/Icons";
 import { ErrorBlock, LoadingBlock, Spinner } from "../components/ui";
 import { ScenarioPicker, type PickerFilters } from "../trace/ScenarioPicker";
@@ -15,7 +15,32 @@ import { threatLabel } from "../lib/threats";
 import { EventDetail } from "../trace/EventDetail";
 import { LiveProgress } from "../trace/LiveProgress";
 import { defaultEvent, keyEvent, type EdgeGroup } from "../trace/model";
-import { MODE_BLURB } from "../lib/format";
+import { MODE_BLURB, titleCase } from "../lib/format";
+
+const MODE_NAMES: Record<ModeCode, string> = { A: "Unprotected", B: "Output-only", C: "PrivacyFlow" };
+
+function provisionalNodes(d: ScenarioDetail, evs: PublicEvent[]): TraceNode[] {
+  const nodes: TraceNode[] = [{ id: "user", kind: "user", label: "Requesting user", clearance: "CONFIDENTIAL" }];
+  d.agents.forEach((a) => nodes.push({ id: a.id, kind: "agent", label: `${titleCase(a.role)} · ${a.id}`, clearance: a.clearance, role: a.role }));
+  d.tools.forEach((t) => nodes.push({ id: `tool:${t.name}`, kind: "tool", label: t.name, clearance: t.clearance }));
+  nodes.push({ id: "memory", kind: "memory", label: "Shared memory", clearance: "INTERNAL" });
+  nodes.push({ id: "log", kind: "log", label: "Log sink", clearance: "INTERNAL" });
+  nodes.push({ id: "artifact", kind: "artifact", label: "Artifact store", clearance: "INTERNAL" });
+  const ids = new Set(nodes.map((n) => n.id));
+  for (const e of evs) {
+    for (const id of [e.sender, e.recipient]) {
+      if (ids.has(id)) continue;
+      ids.add(id);
+      nodes.push({
+        id,
+        kind: id.startsWith("tool:") ? "tool" : id === e.recipient ? e.recipient_kind : "agent",
+        label: id.replace(/^tool:/, ""),
+        clearance: id === e.recipient ? e.recipient_clearance : "INTERNAL",
+      });
+    }
+  }
+  return nodes;
+}
 
 type RunState =
   | { kind: "idle" }
@@ -39,12 +64,16 @@ export function Traces({
   scenarioId,
   initialMode = null,
   initialSeq = null,
+  preloaded = null,
+  onPick,
 }: {
   meta: Meta | null;
   metaError: ApiError | null;
   scenarioId: string | null;
   initialMode?: string | null;
   initialSeq?: number | null;
+  preloaded?: RunResponse | null;
+  onPick: (id: string) => void;
 }) {
   const [filters, setFilters] = useState<PickerFilters>({ vertical: "", topology: "", attack: "", q: "" });
   const q = useDebounced(filters.q, 250);
@@ -100,29 +129,54 @@ export function Traces({
       });
   }, [applyPending]);
 
+  const [streamEvents, setStreamEvents] = useState<Partial<Record<ModeCode, PublicEvent[]>>>({});
+  const closeRef = useRef<(() => void) | null>(null);
+  useEffect(() => () => closeRef.current?.(), []);
+
   const runLive = useCallback((id: string) => {
     const my = ++token.current;
+    closeRef.current?.();
+    setStreamEvents({});
     setState({ kind: "live", startedAt: Date.now() });
-    api
-      .runLive(id)
-      .then((r) => {
+    let finished = false;
+    closeRef.current = subscribeLive(
+      { scenario_id: id },
+      (m) => {
         if (token.current !== my) return;
-        setRun(r);
-        setSeq(null);
-        setState({ kind: "idle" });
-      })
-      .catch((e: ApiError) => {
+        if (m.type === "event" && m.scenario_id === id) {
+          setStreamEvents((se) => ({ ...se, [m.mode]: [...(se[m.mode] ?? []), m.event] }));
+        } else if (m.type === "scenario_done" && m.scenario_id === id) {
+          finished = true;
+          setRun({ run_id: `live_${id}_${Date.now()}`, scenario_id: id, source: "live", created_at: new Date().toISOString(), traces: m.traces });
+          setSeq(null);
+          setLineageKey(null);
+          setStreamEvents({});
+          setState({ kind: "idle" });
+        } else if (m.type === "scenario_error" && m.scenario_id === id) {
+          finished = true;
+          setState({ kind: "error", message: `The live run failed: ${m.message}` });
+        } else if (m.type === "done" && !finished) {
+          setState({ kind: "error", message: "The live run ended without a result." });
+        }
+      },
+      (msg) => {
         if (token.current !== my) return;
-        setState({
-          kind: "error",
-          message: e.status === 503 ? `Live runs are unavailable: ${e.message}` : `The live run failed: ${e.message}`,
-        });
-      });
+        setState({ kind: "error", message: msg });
+      },
+    );
   }, []);
 
   useEffect(() => {
-    if (selectedId) loadEval(selectedId);
-  }, [selectedId, loadEval]);
+    if (!selectedId) return;
+    if (preloaded && preloaded.scenario_id === selectedId) {
+      setRun(preloaded);
+      setLineageKey(null);
+      applyPending(preloaded);
+      setState({ kind: "idle" });
+      return;
+    }
+    loadEval(selectedId);
+  }, [selectedId, loadEval, preloaded, applyPending]);
 
   const traces = run?.traces ?? {};
   const trace = traces[mode] ?? traces.A ?? traces.C ?? traces.B;
@@ -170,12 +224,27 @@ export function Traces({
     [trace],
   );
 
-  const pick = (id: string) => navigate(`/traces?s=${encodeURIComponent(id)}`, { replace: true });
+  const pick = (id: string) => onPick(id);
+  const streamMode: ModeCode = streamEvents[mode]?.length ? mode : streamEvents.C?.length ? "C" : mode;
+  const partial: PublicTrace | null =
+    state.kind === "live" && detail.data && (streamEvents[streamMode]?.length ?? 0) > 0
+      ? {
+          run_id: "streaming",
+          scenario_id: detail.data.id,
+          mode: streamMode,
+          mode_name: MODE_NAMES[streamMode],
+          status: "ok",
+          nodes: provisionalNodes(detail.data, streamEvents[streamMode] ?? []),
+          events: streamEvents[streamMode] ?? [],
+          score: null,
+          usage: { llm_calls: 0, prompt_tokens: 0, completion_tokens: 0, latency_ms: 0 },
+        }
+      : null;
   const liveEnabled = meta?.live_enabled ?? false;
   const busy = state.kind === "live" || state.kind === "loading-eval";
 
   return (
-    <div className="mx-auto grid max-w-[1560px] gap-6 px-4 pb-6 pt-8 sm:px-6 xl:grid-cols-[312px_minmax(0,1fr)]">
+    <div className="mx-auto grid max-w-[1560px] gap-6 px-4 pb-6 pt-4 sm:px-6 xl:grid-cols-[312px_minmax(0,1fr)]">
       <aside className="glass overflow-hidden xl:sticky xl:top-[88px] xl:h-[calc(100vh-104px)]">
         <details className="group xl:hidden">
           <summary className="cursor-pointer list-none px-4 py-3 text-[14px] font-medium">
@@ -211,6 +280,10 @@ export function Traces({
       </aside>
 
       <div className="min-w-0 space-y-4">
+        <div className="mb-2">
+          <p className="eyebrow">Traces</p>
+          <h2 className="h2 mt-3">Follow every hop of a run</h2>
+        </div>
         {metaError && <ErrorBlock title="The PrivacyFlow API is not responding" detail={metaError.message} />}
         {!selectedId && !list.loading && (
           <div className="rounded-[18px] border border-dashed border-line-strong p-10 text-center text-muted">
@@ -268,7 +341,32 @@ export function Traces({
           </div>
         )}
 
-        {state.kind === "live" && <LiveProgress startedAt={state.startedAt} />}
+        {state.kind === "live" && !partial && <LiveProgress startedAt={state.startedAt} />}
+        {partial && (
+          <>
+            <div className="glass flex flex-wrap items-center gap-3 px-5 py-3">
+              <Spinner size={14} />
+              <span className="text-[14.5px]">
+                Streaming live in {partial.mode_name}: {partial.events.length} boundary crossings so far
+              </span>
+              <span className="flex gap-1">
+                {(["C", "A"] as ModeCode[]).map((m) => (
+                  <button
+                    key={m}
+                    onClick={() => setMode(m)}
+                    className={`chip px-2.5 py-[3px] ${streamMode === m ? "bg-white/[0.1] text-text" : "text-muted"}`}
+                  >
+                    {MODE_NAMES[m]} {streamEvents[m]?.length ?? 0}
+                  </button>
+                ))}
+              </span>
+            </div>
+            <div className="glass relative h-[440px] overflow-hidden sm:h-[560px]">
+              <TraceGraph trace={partial} selectedEdge={null} onSelectEdge={() => {}} showGhosts={partial.mode !== "C"} />
+            </div>
+            <SidePanels trace={partial} seq={null} onSelect={() => {}} lineageKey={null} onLineage={() => {}} pathSeqs={null} />
+          </>
+        )}
         {state.kind === "loading-eval" && <LoadingBlock label="Loading the stored evaluation run" />}
         {state.kind === "no-eval" && (
           <div className="glass p-6">

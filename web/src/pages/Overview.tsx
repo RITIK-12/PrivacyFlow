@@ -23,7 +23,7 @@ export function Overview({ meta }: { meta: Meta | null }) {
   const summary = useAsync(() => api.summary(), []);
 
   return (
-    <div className="mx-auto max-w-[1180px] px-5 pb-12 pt-16 sm:px-8 sm:pt-20">
+    <div className="mx-auto max-w-[1180px] px-5 pb-6 pt-4 sm:px-8">
       {summary.loading && <LoadingBlock label="Loading evaluation results" />}
       {!summary.loading && summary.error?.status === 404 && <Pending meta={meta} />}
       {!summary.loading && summary.error && summary.error.status !== 404 && (
@@ -44,9 +44,9 @@ function Pending({ meta }: { meta: Meta | null }) {
     <div className="grid gap-10 lg:grid-cols-[1.2fr_1fr] lg:items-center">
       <div>
         <p className="eyebrow">Evaluation</p>
-        <h1 className="h1 mt-4 max-w-[22ch]">
+        <h2 className="h2 mt-3 max-w-[30ch]">
           Results appear here once the evaluation run finishes.
-        </h1>
+        </h2>
         <p className="mt-5 max-w-[60ch] text-[16px] text-muted">
           The evaluation runs a fixed, balanced sample of AgentLeak scenarios
           {meta ? ` (${int(meta.n_eval)}: 100 per domain, half attacked)` : ""} unprotected, with output-only filtering, and with
@@ -55,14 +55,14 @@ function Pending({ meta }: { meta: Meta | null }) {
         </p>
         <div className="mt-7 flex flex-wrap gap-3">
           <a
-            href="/traces"
+            href="#traces"
             onClick={onLink}
             className="btn-primary px-5 py-2.5 text-[14.5px]"
           >
             Open the trace explorer
           </a>
           <a
-            href="/policy"
+            href="#policy"
             onClick={onLink}
             className="btn-glass px-5 py-2.5 text-[14.5px]"
           >
@@ -128,11 +128,11 @@ function Hero({ s, A, C }: { s: EvalSummary; A?: ModeSummary; C?: ModeSummary })
   return (
     <header>
       <p className="eyebrow">Evaluation, {int(s.meta.n_scenarios)} AgentLeak scenarios</p>
-      <h1 className="h1 mt-4 max-w-[26ch] !font-semibold">
+      <h2 className="h2 mt-3 max-w-[34ch]">
         Runs with an unauthorized disclosure {trend(aLeak, cLeak, "fell from", "rose from")} <Num>{pct(aLeak)}</Num> to{" "}
         <Num>{pct(cLeak)}</Num>. Task success {trend(aTs, cTs, "fell from", "rose from")} <Num>{pct(aTs)}</Num> to{" "}
         <Num>{pct(cTs)}</Num>.
-      </h1>
+      </h2>
       <p className="mt-5 max-w-[66ch] text-[15.5px] text-muted">
         Every scenario ran three ways on the same model and the same lead-agent plan: unprotected, with output-only
         filtering, and with PrivacyFlow enforcing policy at every boundary. Intervals are 95% bootstrap intervals over

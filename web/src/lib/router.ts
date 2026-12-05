@@ -1,54 +1,24 @@
-import { useEffect, useState, useCallback } from "react";
+import { useCallback } from "react";
 import type { MouseEvent } from "react";
 
-export type Route =
-  | { page: "story" }
-  | { page: "overview" }
-  | { page: "traces"; scenario: string | null; mode: string | null; seq: number | null }
-  | { page: "alerts" }
-  | { page: "policy" }
-  | { page: "notfound" };
+export const SECTIONS = ["story", "live", "results", "traces", "alerts", "policy"] as const;
+export type SectionId = (typeof SECTIONS)[number];
 
-function parse(loc: Location): Route {
-  const path = loc.pathname.replace(/\/+$/, "") || "/";
-  if (path === "/") return { page: "story" };
-  if (path === "/results") return { page: "overview" };
-  if (path === "/traces") {
-    const q = new URLSearchParams(loc.search);
-    const seq = q.get("seq");
-    return {
-      page: "traces",
-      scenario: q.get("scenario") ?? q.get("s"),
-      mode: q.get("mode"),
-      seq: seq !== null && seq !== "" && !Number.isNaN(Number(seq)) ? Number(seq) : null,
-    };
-  }
-  if (path === "/alerts") return { page: "alerts" };
-  if (path === "/policy") return { page: "policy" };
-  return { page: "notfound" };
+export function scrollToSection(id: string, behavior: ScrollBehavior = "smooth") {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  el.scrollIntoView({ behavior: reduce ? "auto" : behavior, block: "start" });
+  const url = new URL(window.location.href);
+  url.hash = id;
+  window.history.replaceState(null, "", url.pathname + url.search + url.hash);
 }
 
-const listeners = new Set<() => void>();
-
-export function navigate(to: string, opts: { replace?: boolean } = {}) {
-  if (opts.replace) window.history.replaceState(null, "", to);
-  else window.history.pushState(null, "", to);
-  listeners.forEach((l) => l());
-  if (!opts.replace) window.scrollTo({ top: 0 });
-}
-
-export function useRoute(): Route {
-  const [route, setRoute] = useState<Route>(() => parse(window.location));
-  useEffect(() => {
-    const update = () => setRoute(parse(window.location));
-    listeners.add(update);
-    window.addEventListener("popstate", update);
-    return () => {
-      listeners.delete(update);
-      window.removeEventListener("popstate", update);
-    };
-  }, []);
-  return route;
+/** Kept for compatibility: in-page anchors (#section) scroll smoothly; other paths map to sections. */
+export function navigate(to: string) {
+  const map: Record<string, string> = { "/": "story", "/results": "results", "/traces": "traces", "/alerts": "alerts", "/policy": "policy" };
+  const hash = to.startsWith("#") ? to.slice(1) : map[to.split("?")[0]] ?? "story";
+  scrollToSection(hash);
 }
 
 export function useLinkHandler() {

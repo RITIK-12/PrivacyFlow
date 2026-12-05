@@ -37,17 +37,17 @@ export function PolicyPage() {
   }, [policy.data, q, level]);
 
   return (
-    <div className="mx-auto max-w-[1180px] px-5 pb-12 pt-16 sm:px-8 sm:pt-20">
+    <div className="mx-auto max-w-[1180px] px-5 pb-6 pt-4 sm:px-8">
       {policy.loading && <LoadingBlock label="Loading policy" />}
       {policy.error && <ErrorBlock title="The policy could not be loaded" detail={policy.error.message} onRetry={policy.reload} />}
       {policy.data && (
         <div className="space-y-14">
           <header>
             <p className="eyebrow">Pinned for every run and every evaluation</p>
-            <h1 className="h1 mt-4 flex flex-wrap items-baseline gap-x-4 gap-y-2">
+            <h2 className="h2 mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-2">
               <span>Policy {policy.data.version}</span>
               <span className="glass-pill px-3 py-1 font-mono text-[12px] font-normal tracking-[0.04em] text-muted">{policy.data.hash}</span>
-            </h1>
+            </h2>
             <p className="mt-4 max-w-[66ch] text-[15.5px] text-muted">
               Each request maps to a workflow, and each workflow allows only the fields it needs. Those allow-lists were
               mined from the 600 scenarios outside the evaluation set and reviewed; field labels, recipient clearances

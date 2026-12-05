@@ -1,55 +1,111 @@
-import { useEffect } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { ModeCode, PublicTrace, RunResponse } from "./api/types";
 import { api } from "./api/client";
 import { Shell } from "./components/Shell";
-import { useRoute, useLinkHandler } from "./lib/router";
 import { useAsync } from "./lib/useAsync";
+import { scrollToSection } from "./lib/router";
 import { Overview } from "./pages/Overview";
 import { Traces } from "./pages/Traces";
 import { PolicyPage } from "./pages/Policy";
 import { Story } from "./pages/Story";
 import { AlertsPage } from "./pages/Alerts";
+import { Live } from "./pages/Live";
+
+export interface TraceTarget {
+  scenario: string | null;
+  mode: string | null;
+  seq: number | null;
+  preloaded: RunResponse | null;
+  nonce: number;
+}
+
+function initialTarget(): TraceTarget {
+  const q = new URLSearchParams(window.location.search);
+  const seq = q.get("seq");
+  return {
+    scenario: q.get("scenario") ?? q.get("s"),
+    mode: q.get("mode"),
+    seq: seq !== null && seq !== "" && !Number.isNaN(Number(seq)) ? Number(seq) : null,
+    preloaded: null,
+    nonce: 0,
+  };
+}
+
+function writeUrl(t: { scenario: string | null; mode?: string | null; seq?: number | null }, hash = "#traces") {
+  const q = new URLSearchParams();
+  if (t.scenario) q.set("scenario", t.scenario);
+  if (t.mode) q.set("mode", t.mode);
+  if (t.seq !== null && t.seq !== undefined) q.set("seq", String(t.seq));
+  const qs = q.toString();
+  window.history.replaceState(null, "", `/${qs ? `?${qs}` : ""}${hash}`);
+}
 
 export function App() {
-  const route = useRoute();
   const meta = useAsync(() => api.meta(), []);
-  const onLink = useLinkHandler();
+  const [target, setTarget] = useState<TraceTarget>(initialTarget);
+  const nonce = useRef(0);
 
   useEffect(() => {
-    const titles: Record<string, string> = {
-      story: "A data-flow firewall for AI agents",
-      overview: "Results",
-      traces: "Traces",
-      alerts: "Alerts",
-      policy: "Policy",
-      notfound: "Not found",
-    };
-    document.title = `${titles[route.page]} | PrivacyFlow`;
-  }, [route.page]);
+    document.title = "PrivacyFlow | A data-flow firewall for AI agents";
+    const t = initialTarget();
+    const hash = window.location.hash.replace("#", "");
+    const goal = t.scenario ? "traces" : hash;
+    if (goal) setTimeout(() => scrollToSection(goal, "auto"), 350);
+  }, []);
+
+  const openTrace = useCallback((t: { scenario: string; mode?: string | null; seq?: number | null; preloaded?: RunResponse | null }) => {
+    nonce.current += 1;
+    setTarget({ scenario: t.scenario, mode: t.mode ?? null, seq: t.seq ?? null, preloaded: t.preloaded ?? null, nonce: nonce.current });
+    writeUrl({ scenario: t.scenario, mode: t.mode, seq: t.seq });
+    setTimeout(() => scrollToSection("traces"), 30);
+  }, []);
+
+  const pickScenario = useCallback((id: string) => {
+    nonce.current += 1;
+    setTarget({ scenario: id, mode: null, seq: null, preloaded: null, nonce: nonce.current });
+    writeUrl({ scenario: id });
+  }, []);
+
+  const openLiveTraces = useCallback(
+    (scenarioId: string, traces: Partial<Record<ModeCode, PublicTrace>>) => {
+      openTrace({
+        scenario: scenarioId,
+        mode: "C",
+        preloaded: { run_id: `live_${scenarioId}`, scenario_id: scenarioId, source: "live", created_at: new Date().toISOString(), traces },
+      });
+    },
+    [openTrace],
+  );
 
   return (
-    <Shell route={route} meta={meta.data}>
-      {route.page === "story" && <Story meta={meta.data} />}
-      {route.page === "overview" && <Overview meta={meta.data} />}
-      {route.page === "traces" && (
-        <Traces meta={meta.data} metaError={meta.error} scenarioId={route.scenario} initialMode={route.mode} initialSeq={route.seq} />
-      )}
-      {route.page === "alerts" && <AlertsPage />}
-      {route.page === "policy" && <PolicyPage />}
-      {route.page === "notfound" && (
-        <div className="mx-auto max-w-[760px] px-6 py-24">
-          <p className="eyebrow">Not found</p>
-          <h1 className="h2 mt-3">This page does not exist</h1>
-          <p className="mt-3 text-muted">Go back to the story, or open the trace explorer.</p>
-          <div className="mt-7 flex gap-3">
-            <a href="/" onClick={onLink} className="btn-primary px-4 py-2 text-[14px]">
-              Read the story
-            </a>
-            <a href="/traces" onClick={onLink} className="btn-glass px-4 py-2 text-[14px]">
-              Open traces
-            </a>
-          </div>
-        </div>
-      )}
+    <Shell meta={meta.data}>
+      <section id="story" className="scroll-mt-24">
+        <Story meta={meta.data} />
+      </section>
+      <section id="live" className="scroll-mt-24 pt-24">
+        <Live onOpenTraces={openLiveTraces} />
+      </section>
+      <section id="results" className="scroll-mt-24 pt-12">
+        <Overview meta={meta.data} />
+      </section>
+      <section id="traces" className="scroll-mt-20 pt-12">
+        <Traces
+          key={target.nonce}
+          meta={meta.data}
+          metaError={meta.error}
+          scenarioId={target.scenario}
+          initialMode={target.mode}
+          initialSeq={target.seq}
+          preloaded={target.preloaded}
+          onPick={pickScenario}
+        />
+      </section>
+      <section id="alerts" className="scroll-mt-24 pt-12">
+        <AlertsPage onOpenTrace={(scenario, mode, seq) => openTrace({ scenario, mode, seq })} />
+      </section>
+      <section id="policy" className="scroll-mt-24 pt-12">
+        <PolicyPage />
+      </section>
     </Shell>
   );
 }

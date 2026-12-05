@@ -1,5 +1,6 @@
 import type {
   AlertsResponse,
+  LiveSnapshot,
   EvalSummary,
   Meta,
   PolicyDoc,
@@ -71,6 +72,20 @@ export interface AlertQuery {
 }
 
 export const api = {
+  async liveStart(body: { set?: string; scenario_ids?: string[] }): Promise<{ session_id: string; total: number }> {
+    if (USE_FIXTURES) return delay({ session_id: `live_fx_${Date.now()}`, total: body.scenario_ids ? body.scenario_ids.length : 20 }, 150);
+    return request<{ session_id: string; total: number }>("/api/live", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  },
+
+  async liveLatest(set = "smoke"): Promise<LiveSnapshot> {
+    if (USE_FIXTURES) throw new ApiError(404, "No live run yet");
+    return request<LiveSnapshot>(`/api/live/latest?set=${encodeURIComponent(set)}`);
+  },
+
   async alerts(query: AlertQuery = {}): Promise<AlertsResponse> {
     if (USE_FIXTURES) {
       const fx = await fixtures();

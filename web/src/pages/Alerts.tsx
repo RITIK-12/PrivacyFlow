@@ -30,7 +30,7 @@ function useDebounced<T>(v: T, ms: number) {
   return d;
 }
 
-export function AlertsPage() {
+export function AlertsPage({ onOpenTrace }: { onOpenTrace: (scenario: string, mode: string, seq: number | null) => void }) {
   const [f, setF] = useState<Filters>(EMPTY);
   const q = useDebounced(f.q, 250);
   const [tick, setTick] = useState(0);
@@ -69,11 +69,11 @@ export function AlertsPage() {
   const anyFilter = (Object.keys(EMPTY) as (keyof Filters)[]).some((k) => k !== "mode" && f[k] !== EMPTY[k]);
 
   return (
-    <div className="mx-auto max-w-[1240px] px-5 pb-12 pt-14 sm:px-8 sm:pt-20">
+    <div className="mx-auto max-w-[1240px] px-5 pb-6 pt-4 sm:px-8">
       <Reveal>
         <p className="eyebrow">Alerts</p>
-        <h1 className="h1 mt-4 max-w-[22ch]">Every risky hop, with what was done about it.</h1>
-        <p className="mt-5 max-w-[64ch] text-[16px] text-muted">
+        <h2 className="h2 mt-3 max-w-[30ch]">Every risky hop, with what was done about it</h2>
+        <p className="mt-3 max-w-[64ch] text-[15.5px] text-muted">
           Each alert is one threat detected at an agent boundary: the channel, who sent what to whom, which fields, and
           whether PrivacyFlow blocked it, redacted it, flagged it or only observed it. Open any alert to see the trace.
         </p>
@@ -169,7 +169,7 @@ export function AlertsPage() {
                   {[...data.items]
                     .sort((a, b) => severityRank(a.severity) - severityRank(b.severity))
                     .map((a) => (
-                      <AlertRow key={a.id} a={a} />
+                      <AlertRow key={a.id} a={a} onOpen={onOpenTrace} />
                     ))}
                 </ul>
               )}
@@ -189,7 +189,7 @@ function EmptyState() {
       <p className="mt-3 max-w-[60ch] text-[15px] text-muted">
         Open a scenario in Traces and run it live to generate alerts for that run.
       </p>
-      <a href="/traces" onClick={(e) => (e.preventDefault(), navigate("/traces"))} className="btn-primary mt-6 px-4 py-2 text-[14px]">
+      <a href="#traces" onClick={(e) => (e.preventDefault(), navigate("#traces"))} className="btn-primary mt-6 px-4 py-2 text-[14px]">
         Open traces
       </a>
     </div>
@@ -257,7 +257,7 @@ function FacetGroup({
   );
 }
 
-function AlertRow({ a }: { a: Alert }) {
+function AlertRow({ a, onOpen }: { a: Alert; onOpen: (scenario: string, mode: string, seq: number | null) => void }) {
   const st = statusMeta(String(a.status));
   const seq = a.seqs?.[0];
   const href = `/traces?scenario=${encodeURIComponent(a.scenario_id)}&mode=${a.mode}${seq !== undefined ? `&seq=${seq}` : ""}`;
@@ -268,7 +268,7 @@ function AlertRow({ a }: { a: Alert }) {
         onClick={(e) => {
           if (e.metaKey || e.ctrlKey) return;
           e.preventDefault();
-          navigate(href);
+          onOpen(a.scenario_id, a.mode, seq ?? null);
         }}
         className="group grid gap-x-4 gap-y-2 px-5 py-4 transition-colors hover:bg-white/[0.035] sm:grid-cols-[14px_minmax(0,1fr)_auto]"
       >

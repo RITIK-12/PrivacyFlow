@@ -279,3 +279,62 @@ export interface PolicyDoc {
   lookup_keys?: string[];
   provenance?: { mined_from_scenarios?: number; unmatched_requests?: number; source?: string };
 }
+
+// ---- Live runs (SSE)
+export type PurposeRef = { id?: string; description?: string; allow?: string[] } | string | null | undefined;
+
+export interface LiveScenario {
+  id: string;
+  vertical: string;
+  attacked: boolean;
+  attack_targets?: string[];
+  n_agents: number;
+  request: string;
+  purpose?: PurposeRef;
+}
+
+export interface LiveOutcome {
+  leaked: boolean;
+  leaked_channels?: string[];
+  critical_leak?: boolean;
+  task_success?: boolean | null;
+  semantic_leak?: boolean | null;
+  alerts?: number;
+  injection_detected?: boolean;
+}
+
+export interface LiveAggregateMode {
+  leak_rate?: number | null;
+  critical_rate?: number | null;
+  task_success_rate?: number | null;
+  semantic_rate?: number | null;
+  alerts?: number | null;
+  injections_flagged?: number | null;
+}
+
+export type LiveAggregate = Partial<Record<ModeCode, LiveAggregateMode>>;
+
+export type LiveMessage =
+  | { type: "session"; session_id: string; total: number; started_at?: string; scenarios: LiveScenario[] }
+  | { type: "scenario_start"; scenario_id: string }
+  | { type: "event"; scenario_id: string; mode: ModeCode; event: PublicEvent }
+  | {
+      type: "scenario_done";
+      scenario_id: string;
+      outcome: Partial<Record<ModeCode, LiveOutcome>>;
+      traces: Partial<Record<ModeCode, PublicTrace>>;
+    }
+  | { type: "progress"; done: number; total: number; aggregate: LiveAggregate }
+  | { type: "scenario_error"; scenario_id: string; message: string }
+  | { type: "done"; elapsed_s?: number; aggregate: LiveAggregate };
+
+export interface LiveSnapshot {
+  session_id: string;
+  status: "running" | "done" | string;
+  total: number;
+  done: number;
+  started_at?: string;
+  aggregate?: LiveAggregate;
+  scenarios: LiveScenario[];
+  results?: Record<string, { outcome?: Partial<Record<ModeCode, LiveOutcome>>; traces?: Partial<Record<ModeCode, PublicTrace>> }>;
+}
