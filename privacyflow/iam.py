@@ -107,7 +107,7 @@ class IamDirectory:
         return {
             "enabled": True, "ready": self.ready, "error": self.error, "project": self.project,
             "identities": [{"name": k, "principal": self.emails[k], "readable_tiers": self.access.get(k),
-                            "clearance": (c.name if (c := self.clearance_of(k)) else None)} for k in IDENTITIES],
+                            "clearance": (c.name if (c := self.clearance_of(k)) is not None else None)} for k in IDENTITIES],
             "buckets": {t: self.bucket(t) for t in TIERS},
             "loaded_at": self.loaded_at,
         }
