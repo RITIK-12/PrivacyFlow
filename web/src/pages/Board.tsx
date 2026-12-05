@@ -5,6 +5,7 @@ import { useAsync } from "../lib/useAsync";
 import { useLinkHandler } from "../lib/router";
 import { humanize, pct } from "../lib/format";
 import { LoadingBlock, SectionTitle } from "../components/ui";
+import { FlowDiagram } from "../components/FlowDiagram";
 
 const REPO = "https://github.com/Privatris/AgentLeak";
 const DATA = "https://github.com/Privatris/AgentLeak/blob/2c6854e/agentleak_data/datasets/scenarios_full_1000.jsonl";
@@ -178,6 +179,10 @@ export function AgentAccess() {
         IAM controls who can <span className="text-clean">read</span> data.
         <br className="hidden sm:block" /> PrivacyFlow controls where it can <span className="text-redact">go</span>.
       </h2>
+
+      <div className="mt-10">
+        <FlowDiagram />
+      </div>
 
       <div className="mt-10 grid gap-6 lg:grid-cols-2">
         {/* Step 1: IAM */}
