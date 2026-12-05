@@ -80,6 +80,7 @@ class LiveManager:
     def __init__(self) -> None:
         self.sessions: dict[str, LiveSession] = {}
         self.latest: dict[str, str] = {}
+        self.iam = None  # privacyflow.iam.IamDirectory, set by the app
 
     def running(self) -> list[LiveSession]:
         return [s for s in self.sessions.values() if s.status == "running"]
@@ -137,7 +138,9 @@ class LiveManager:
 
                 try:
                     llm, judge = get_llms(scn)
-                    row = await asyncio.wait_for(evaluate_scenario(scn, llm, judge, policy, on_event=on_event), timeout=240)
+                    if self.iam is not None and not self.iam.ready:
+                        await asyncio.to_thread(self.iam.load)
+                    row = await asyncio.wait_for(evaluate_scenario(scn, llm, judge, policy, on_event=on_event, iam=self.iam), timeout=240)
                     traces = {m: row["modes"][m]["public"] for m in MODES}
                     outcome = {}
                     for m in MODES:

@@ -126,6 +126,11 @@ resource "google_cloud_run_v2_service" "app" {
       }
 
       env {
+        name  = "IAM_PROJECT"
+        value = var.project_id
+      }
+
+      env {
         name = "GEMINI_API_KEY"
         value_source {
           secret_key_ref {
@@ -156,6 +161,8 @@ resource "google_cloud_run_v2_service" "app" {
   }
 
   depends_on = [
+    google_service_account_iam_member.runtime_can_impersonate,
+    google_storage_bucket_iam_member.tier_read,
     google_secret_manager_secret_iam_member.gemini,
     google_secret_manager_secret_iam_member.app_password,
     google_secret_manager_secret_version.gemini,

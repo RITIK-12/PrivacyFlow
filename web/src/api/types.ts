@@ -80,6 +80,25 @@ export interface TraceNode {
   label: string;
   clearance: string;
   role?: string | null;
+  principal?: string | null;
+  clearance_source?: string | null;
+}
+
+export interface IamIdentity {
+  name: string;
+  principal: string;
+  readable_tiers: string[] | null;
+  clearance: string | null;
+}
+
+export interface IamView {
+  enabled: boolean;
+  ready?: boolean;
+  error?: string | null;
+  project?: string;
+  reason?: string;
+  identities?: IamIdentity[];
+  buckets?: Record<string, string>;
 }
 
 export interface PublicEvent {

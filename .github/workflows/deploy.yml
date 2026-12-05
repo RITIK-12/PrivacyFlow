@@ -114,7 +114,21 @@ jobs:
           export TF_VAR_project_id="${PROJECT_ID}" TF_VAR_region="${REGION}"
           terraform init -input=false -backend-config="bucket=${TF_STATE_BUCKET}" -backend-config="prefix=privacyflow"
           terraform apply -input=false -auto-approve \
-            -target=google_project_service.svc -target=google_artifact_registry_repository.repo
+            -target=google_project_service.svc -target=google_artifact_registry_repository.repo \
+            -target=google_project_service.iamcredentials -target=google_storage_bucket.tier \
+            -target=google_storage_bucket_iam_member.tier_read -target=google_service_account_iam_member.runtime_can_impersonate
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Publish data tiers to IAM-protected buckets
+        run: |
+          python3 -m pip install -q pyyaml pydantic==2.14.4
+          python3 -m harness.publish_tiers build/tiers
+          for t in public internal confidential restricted; do
+            gcloud storage cp "build/tiers/${t}.jsonl" "build/tiers/${t}.tier.json" "gs://${PROJECT_ID}-pf-tier-${t}/" --quiet
+          done
 
       - name: Build and push image
         run: |

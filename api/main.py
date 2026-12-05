@@ -195,6 +195,7 @@ def meta():
         "sample_rule": SAMPLE_RULE,
         "live_enabled": get_llm() is not None or os.getenv("LIVE_MOCK") == "1",
         "n_smoke_live": len(load_sets()["smoke"]),
+        "iam": ({"enabled": True, "ready": globals()["IAM"].ready} if globals().get("IAM") is not None else {"enabled": False}),
         "eval_available": eval_summary() is not None,
         "demo_scenarios": demo_scenarios(),
         "modes": MODES,
@@ -267,7 +268,10 @@ async def create_run(body: RunRequest):
 
     async with _live_sem:
         try:
-            row = await asyncio.wait_for(evaluate_scenario(scn, llm, get_judge(), POLICY), timeout=240)
+            iam = globals().get("IAM")
+            if iam is not None and not iam.ready:
+                await asyncio.to_thread(iam.load)
+            row = await asyncio.wait_for(evaluate_scenario(scn, llm, get_judge(), POLICY, iam=iam), timeout=240)
         except asyncio.TimeoutError:
             raise HTTPException(504, "Live run timed out")
     run_id = f"run_{uuid.uuid4().hex[:8]}"
@@ -321,6 +325,27 @@ from api.live import LiveManager, smoke_ids  # noqa: E402
 
 LIVE = LiveManager()
 LIVE_MOCK = os.getenv("LIVE_MOCK") == "1"
+
+# Agent identities backed by Google Cloud IAM (enabled on Cloud Run via IAM_PROJECT)
+from privacyflow.iam import IamDirectory  # noqa: E402
+
+IAM = IamDirectory(os.environ["IAM_PROJECT"]) if os.getenv("IAM_PROJECT") else None
+LIVE.iam = IAM
+
+
+@app.on_event("startup")
+async def _load_iam() -> None:
+    if IAM is not None:
+        asyncio.get_event_loop().run_in_executor(None, IAM.load)
+
+
+@app.get("/api/iam")
+async def iam_view():
+    if IAM is None:
+        return {"enabled": False, "reason": "IAM_PROJECT not set (local run): clearances come from the scenario spec"}
+    if not IAM.ready:
+        await asyncio.to_thread(IAM.load)
+    return IAM.public_view()
 
 
 def _live_llms(scn: dict):

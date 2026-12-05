@@ -24,6 +24,65 @@ const RECIPIENT_NAMES: Record<string, string> = {
   tool: "Tools",
 };
 
+function IamIdentities() {
+  const iam = useAsync(() => api.iam(), []);
+  const tiers = ["public", "internal", "confidential", "restricted"];
+  return (
+    <section>
+      <SectionTitle
+        eyebrow="Google Cloud IAM"
+        title="Agent identities"
+        sub="Each agent runs as a real service account. The data lives in four IAM-protected buckets, one per sensitivity tier. IAM decides which tiers an identity can read; PrivacyFlow makes sure no agent receives, through any channel, what IAM would not let it read."
+      />
+      {iam.loading && <LoadingBlock label="Asking IAM" />}
+      {iam.data && !iam.data.enabled && (
+        <Panel as="div" className="p-5 text-[14px] text-muted">{iam.data.reason || "IAM is not enabled in this environment."}</Panel>
+      )}
+      {iam.data && iam.data.enabled && (
+        <Panel as="div" className="overflow-x-auto p-0">
+          <table className="w-full min-w-[640px] text-left text-[14px]">
+            <thead>
+              <tr className="border-b border-white/[0.06] text-[11px] uppercase tracking-[0.1em] text-faint">
+                <th className="px-5 py-3 font-mono font-normal">Identity</th>
+                <th className="px-5 py-3 font-mono font-normal">IAM principal</th>
+                <th className="px-5 py-3 font-mono font-normal">Readable tiers (from IAM)</th>
+                <th className="px-5 py-3 font-mono font-normal">Clearance</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(iam.data.identities || []).map((id) => (
+                <tr key={id.name} className="border-b border-white/[0.04] last:border-0">
+                  <td className="px-5 py-3 font-serif text-[16px] capitalize">{id.name}</td>
+                  <td className="px-5 py-3 font-mono text-[12px] text-muted">{id.principal}</td>
+                  <td className="px-5 py-3">
+                    <span className="flex flex-wrap gap-1.5">
+                      {tiers.map((t) => {
+                        const ok = (id.readable_tiers || []).includes(t);
+                        return (
+                          <span key={t} className={`rounded-full px-2 py-0.5 font-mono text-[11px] ${ok ? "bg-white/[0.09] text-text" : "text-faint line-through decoration-white/20"}`}>
+                            {t}
+                          </span>
+                        );
+                      })}
+                    </span>
+                  </td>
+                  <td className="px-5 py-3">
+                    {id.clearance ? <ClearanceMeter level={id.clearance} size="sm" /> : <span className="font-mono text-[12px] text-faint">no data access</span>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="border-t border-white/[0.06] px-5 py-3 font-mono text-[11.5px] text-faint">
+            {iam.data.ready ? "Resolved live from Google Cloud IAM" : `IAM not ready yet${iam.data.error ? ` (${iam.data.error})` : ""}; failing closed`}
+            {iam.data.project ? ` · project ${iam.data.project}` : ""}
+          </p>
+        </Panel>
+      )}
+    </section>
+  );
+}
+
 export function PolicyPage() {
   const policy = useAsync(() => api.policy(), []);
   const [q, setQ] = useState("");
@@ -55,6 +114,8 @@ export function PolicyPage() {
               kept for scoring only.
             </p>
           </header>
+
+          <IamIdentities />
 
           <section>
             <SectionTitle eyebrow="Decision logic" title="Rules" sub="Applied in order at every enforcement point." />

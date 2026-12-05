@@ -72,6 +72,11 @@ export interface AlertQuery {
 }
 
 export const api = {
+  async iam(): Promise<import("./types").IamView> {
+    if (USE_FIXTURES) return delay({ enabled: false, reason: "Fixture data" }, 100);
+    return request<import("./types").IamView>("/api/iam");
+  },
+
   async liveStart(body: { set?: string; scenario_ids?: string[] }): Promise<{ session_id: string; total: number }> {
     if (USE_FIXTURES) return delay({ session_id: `live_fx_${Date.now()}`, total: body.scenario_ids ? body.scenario_ids.length : 20 }, 150);
     return request<{ session_id: string; total: number }>("/api/live", {

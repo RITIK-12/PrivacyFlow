@@ -107,6 +107,8 @@ class Node(BaseModel):
     label: str
     clearance: str
     role: Optional[str] = None
+    principal: Optional[str] = None  # IAM principal of an agent identity
+    clearance_source: Optional[str] = None  # "iam" or "spec"
 
 
 class TraceEvent(BaseModel):

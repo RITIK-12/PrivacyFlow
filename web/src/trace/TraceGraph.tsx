@@ -100,6 +100,11 @@ const PFNodeView = memo(function PFNodeView({ data }: NodeProps<PFNode>) {
           <ClearanceMeter level={node.clearance} size="sm" />
           {lead && <span className="font-mono text-[10px] tracking-[0.08em] text-faint">LEAD</span>}
         </span>
+        {node.principal && (
+          <span title={`IAM principal: ${node.principal}`} className="mt-1 block truncate font-mono text-[10px] tracking-[0.04em] text-faint">
+            IAM · {node.principal.split("@")[0]}
+          </span>
+        )}
       </span>
     </div>
   );
