@@ -54,6 +54,19 @@ resource "google_service_account_iam_member" "runtime_can_impersonate" {
   member             = "serviceAccount:${google_service_account.runtime.email}"
 }
 
+variable "deployer_email" {
+  type        = string
+  default     = ""
+  description = "CI identity that runs the IAM-backed evaluation (may impersonate agent identities only)"
+}
+
+resource "google_service_account_iam_member" "deployer_can_impersonate" {
+  for_each           = var.deployer_email == "" ? {} : local.agent_access
+  service_account_id = google_service_account.agent[each.key].name
+  role               = "roles/iam.serviceAccountTokenCreator"
+  member             = "serviceAccount:${var.deployer_email}"
+}
+
 output "agent_identities" {
   value = { for k, sa in google_service_account.agent : k => sa.email }
 }

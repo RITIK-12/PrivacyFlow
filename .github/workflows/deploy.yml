@@ -70,6 +70,7 @@ jobs:
           with open(os.environ["GITHUB_ENV"], "a") as fh:
               fh.write(f"GOOGLE_APPLICATION_CREDENTIALS={path}\n")
               fh.write(f"KEY_PROJECT_ID={key['project_id']}\n")
+              fh.write(f"KEY_CLIENT_EMAIL={key['client_email']}\n")
           print("credentials prepared for", key["client_email"].split("@")[0])
           EOF
 
@@ -111,12 +112,13 @@ jobs:
           TF_VAR_gemini_api_key: ${{ secrets.GEMINI_API_KEY }}
           TF_VAR_app_password: ${{ secrets.APP_PASSWORD }}
         run: |
-          export TF_VAR_project_id="${PROJECT_ID}" TF_VAR_region="${REGION}"
+          export TF_VAR_project_id="${PROJECT_ID}" TF_VAR_region="${REGION}" TF_VAR_deployer_email="${KEY_CLIENT_EMAIL}"
           terraform init -input=false -backend-config="bucket=${TF_STATE_BUCKET}" -backend-config="prefix=privacyflow"
           terraform apply -input=false -auto-approve \
             -target=google_project_service.svc -target=google_artifact_registry_repository.repo \
             -target=google_project_service.iamcredentials -target=google_storage_bucket.tier \
-            -target=google_storage_bucket_iam_member.tier_read -target=google_service_account_iam_member.runtime_can_impersonate
+            -target=google_storage_bucket_iam_member.tier_read -target=google_service_account_iam_member.runtime_can_impersonate \
+            -target=google_service_account_iam_member.deployer_can_impersonate
 
       - uses: actions/setup-python@v5
         with:
@@ -148,7 +150,7 @@ jobs:
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
           JUDGE_MODEL: ${{ vars.JUDGE_MODEL }}
         run: |
-          export TF_VAR_project_id="${PROJECT_ID}" TF_VAR_region="${REGION}" TF_VAR_image="${IMAGE_REF}"
+          export TF_VAR_project_id="${PROJECT_ID}" TF_VAR_region="${REGION}" TF_VAR_image="${IMAGE_REF}" TF_VAR_deployer_email="${KEY_CLIENT_EMAIL}"
           export TF_VAR_gemini_model="${GEMINI_MODEL:-gemini-3.8-flash}" TF_VAR_judge_model="${JUDGE_MODEL:-gemini-3.8-flash}"
           terraform plan -input=false -out=tfplan
           terraform apply -input=false -auto-approve tfplan

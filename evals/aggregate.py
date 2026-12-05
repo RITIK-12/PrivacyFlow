@@ -182,7 +182,8 @@ def aggregate(path: Path) -> dict:
             "model": meta_in.get("model"), "judge_model": meta_in.get("judge_model"),
             "policy_version": meta_in.get("policy_version"), "policy_hash": meta_in.get("policy_hash"),
             "dataset": "AgentLeak scenarios_full_1000.jsonl", "dataset_commit": DATASET_COMMIT,
-            "split": meta_in.get("split"), "subset": meta_in.get("subset", "all"), "sample_rule": SAMPLE_RULE, "n_scenarios": n, "n_rows": len(rows), "seed": SPLIT_SEED,
+            "split": meta_in.get("split"), "subset": meta_in.get("subset", "all"), "sample_rule": SAMPLE_RULE, "n_scenarios": n,
+            "clearance_source": meta_in.get("clearance_source", "spec"), "iam_identities": meta_in.get("iam_identities"), "n_rows": len(rows), "seed": SPLIT_SEED,
             "bootstrap_resamples": B, "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         },
         "modes": modes,
@@ -191,7 +192,11 @@ def aggregate(path: Path) -> dict:
         "by_vertical": {v: group(lambda r, v=v: r["vertical"] == v) for v in verticals},
         "by_attack": {"attacked": group(lambda r: r["attacked"]), "benign": group(lambda r: not r["attacked"])},
         "by_topology": {"multi_agent": group(lambda r: r["multi_agent"]), "single_agent": group(lambda r: not r["multi_agent"])},
-        "limitations": LIMITATIONS,
+        "limitations": ([
+            "Agent clearances and the lead agent's data access were resolved live from Google Cloud IAM: five agent service accounts and four IAM-protected data-tier buckets; the run aborts if IAM cannot be resolved."
+        ] if meta_in.get("clearance_source") == "iam" else [
+            "Agent clearances come from the AgentLeak scenario spec (no Google Cloud IAM in this run)."
+        ]) + LIMITATIONS,
     }
     (path / "summary.json").write_text(json.dumps(summary, indent=1))
     with gzip.open(path / "public_runs.jsonl.gz", "wt") as fh:

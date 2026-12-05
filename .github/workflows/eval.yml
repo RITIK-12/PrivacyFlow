@@ -31,6 +31,10 @@ on:
         description: Model for the blinded judge (e.g. gemini-4-neon)
         type: string
         default: gemini-3.8-flash
+      use_iam:
+        description: Resolve agent clearances and read the vault through Google Cloud IAM (aborts if IAM is unavailable)
+        type: boolean
+        default: true
       deploy:
         description: Commit results and redeploy the app
         type: boolean
@@ -68,6 +72,28 @@ jobs:
           cache: pip
 
       - run: pip install -r requirements.txt
+
+      - name: Google Cloud credentials for IAM-backed agent identities
+        if: inputs.use_iam
+        env:
+          GCP_SA_KEY: ${{ secrets.GCP_SA_KEY }}
+          VAR_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+        run: |
+          python3 - <<'EOF'
+          import base64, json, os
+          raw = os.environ.get("GCP_SA_KEY", "").strip()
+          if not raw.startswith("{"):
+              raw = base64.b64decode(raw).decode()
+          key = json.loads(raw, strict=False)
+          path = os.path.join(os.environ["RUNNER_TEMP"], "gcp-sa-key.json")
+          with open(path, "w") as fh:
+              json.dump(key, fh)
+          os.chmod(path, 0o600)
+          project = os.environ.get("VAR_PROJECT_ID") or key["project_id"]
+          with open(os.environ["GITHUB_ENV"], "a") as fh:
+              fh.write(f"GOOGLE_APPLICATION_CREDENTIALS={path}\n")
+              fh.write(f"IAM_PROJECT={project}\n")
+          EOF
 
       - name: Run evaluation
         run: |

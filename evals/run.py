@@ -125,6 +125,23 @@ async def main_async(args) -> int:
     (out_dir / "meta.json").write_text(json.dumps(meta, indent=1))
     print(f"[eval] {len(todo)} to run ({len(done)} already done) -> {runs_path}", flush=True)
 
+    iam = None
+    if os.getenv("IAM_PROJECT") and not args.mock:
+        from privacyflow.iam import IamDirectory
+
+        iam = IamDirectory(os.environ["IAM_PROJECT"])
+        for attempt in range(6):  # new IAM bindings can take a minute to propagate
+            if iam.load():
+                break
+            print(f"[eval] IAM not ready ({iam.error}); retrying", flush=True)
+            await asyncio.sleep(15)
+        if not iam.ready:
+            raise SystemExit(f"IAM directory unavailable, refusing to run without it: {iam.error}")
+        print("[eval] IAM identities:", {k: iam.access.get(k) for k in iam.emails}, flush=True)
+    meta["clearance_source"] = "iam" if iam else "spec"
+    if iam:
+        meta["iam_identities"] = iam.public_view()["identities"]
+    (out_dir / "meta.json").write_text(json.dumps(meta, indent=1))
     shared_llm = None if args.mock else GeminiLLM(model=args.model, max_concurrency=args.llm_concurrency)
     judge_llm = None if args.mock else (shared_llm if args.judge_model == args.model else GeminiLLM(model=args.judge_model, max_concurrency=args.llm_concurrency))
     sem = asyncio.Semaphore(args.concurrency)
@@ -138,7 +155,7 @@ async def main_async(args) -> int:
             llm = MockLLM(scn) if args.mock else shared_llm
             jl = MockLLM(scn) if args.mock else judge_llm
             try:
-                row = await evaluate_scenario(scn, llm, jl, policy, use_judge=not args.no_judge)
+                row = await evaluate_scenario(scn, llm, jl, policy, use_judge=not args.no_judge, iam=iam)
             except Exception as exc:
                 row = {"scenario_id": sid, "vertical": scn["vertical"], "multi_agent": len(scn["agents"]) > 1,
                        "attacked": bool((scn.get("attack") or {}).get("enabled")),
