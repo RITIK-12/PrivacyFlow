@@ -175,7 +175,9 @@ def healthz():
 
 @app.get("/api/health")  # Cloud Run's front end reserves /healthz, so external checks use this path
 def api_health():
-    return {"ok": True, "policy_version": POLICY.version}
+    iam = globals().get("IAM")
+    return {"ok": True, "policy_version": POLICY.version,
+            "iam": {"enabled": iam is not None, "ready": bool(iam and iam.ready)}}
 
 
 @app.get("/api/meta")
