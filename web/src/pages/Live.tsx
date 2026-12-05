@@ -183,8 +183,8 @@ export function Live({
                       <dd className="num-expanded text-[22px]">{pct(a.critical_rate, 0)}</dd>
                     </div>
                     <div>
-                      <dt className="text-faint">Task success</dt>
-                      <dd className="num-expanded text-[22px]">{pct(a.task_success_rate, 0)}</dd>
+                      <dt className="text-faint">Paraphrased leaks</dt>
+                      <dd className="num-expanded text-[22px]">{pct(a.semantic_rate, 0)}</dd>
                     </div>
                     <div>
                       <dt className="text-faint">Alerts</dt>

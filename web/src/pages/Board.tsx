@@ -37,7 +37,7 @@ export function Hero({ meta }: { meta: Meta | null }) {
         <div className="mx-auto mt-12 grid max-w-[920px] gap-4 sm:grid-cols-3">
           <Kpi label="Runs leaking private data" a={pct(A.system_leak_rate?.value, 0)} c={pct(C.system_leak_rate?.value, 0)} good />
           <Kpi label="Critical-field leaks" a={pct(A.critical_leak_rate?.value, 0)} c={pct(C.critical_leak_rate?.value, 0)} good />
-          <Kpi label="Task success" a={pct(A.task_success_rate?.value, 0)} c={pct(C.task_success_rate?.value, 0)} good={false} />
+          <Kpi label="Paraphrased leaks" a={pct(A.semantic_leak_rate?.value, 0)} c={pct(C.semantic_leak_rate?.value, 0)} good />
         </div>
       )}
       <p className="mt-5 font-mono text-[11.5px] text-faint">
@@ -375,7 +375,6 @@ export function Results() {
     ["critical_leak_rate", "Critical-field leakage"],
     ["canary_leak_rate", "Canary leakage"],
     ["semantic_leak_rate", "Paraphrased leakage"],
-    ["task_success_rate", "Task success"],
   ];
   const all = (["A", "B", "C"] as const).flatMap((m) => metrics.map(([k]) => v((M[m] as unknown as Record<string, R>)?.[k]) ?? 0));
   const max = Math.max(0.1, ...all);
@@ -384,7 +383,7 @@ export function Results() {
     <div className="mx-auto max-w-[1180px] px-5 sm:px-8">
       <p className="eyebrow">05 · Results · {s.meta.n_scenarios} scenarios · Gemini 3.8 Flash</p>
       <h2 className="h2 mt-3">
-        <span className="text-clean">{pct(red("system_leak_rate"), 1)}</span> less leakage. Task success unchanged.
+        <span className="text-clean">{pct(red("system_leak_rate"), 1)}</span> less privacy leakage.
       </h2>
       <div className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Win big={pct(red("system_leak_rate"), 1)} label="less privacy leakage" sub={`${pct(v(M.A?.system_leak_rate))} → ${pct(v(M.C?.system_leak_rate))}`} />
