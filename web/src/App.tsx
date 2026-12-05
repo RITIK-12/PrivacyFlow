@@ -3,8 +3,7 @@ import { api } from "./api/client";
 import { Shell } from "./components/Shell";
 import { useAsync } from "./lib/useAsync";
 import { scrollToSection } from "./lib/router";
-import { Overview } from "./pages/Overview";
-import { Hero, Domains, DatasetPolicy, AgentAccess } from "./pages/Board";
+import { Hero, Domains, DatasetPolicy, AgentAccess, Results } from "./pages/Board";
 import { Live } from "./pages/Live";
 
 export function App() {
@@ -34,7 +33,7 @@ export function App() {
         <DatasetPolicy />
       </section>
       <section id="results" className="scroll-mt-24 pt-24">
-        <Overview meta={meta.data} />
+        <Results />
       </section>
     </Shell>
   );

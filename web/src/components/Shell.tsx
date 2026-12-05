@@ -6,9 +6,9 @@ import { SECTIONS, useLinkHandler } from "../lib/router";
 
 const NAV: { href: string; label: string; id: string }[] = [
   { href: "#domains", label: "Domains", id: "domains" },
-  { href: "#agents", label: "Agents", id: "agents" },
+  { href: "#agents", label: "How it works", id: "agents" },
   { href: "#live", label: "Live", id: "live" },
-  { href: "#dataset", label: "Dataset", id: "dataset" },
+  { href: "#dataset", label: "Data", id: "dataset" },
   { href: "#results", label: "Results", id: "results" },
 ];
 
