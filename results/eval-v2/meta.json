@@ -7,5 +7,52 @@
  "subset": "all",
  "limit": 0,
  "n_requested": 400,
- "started_at": "2026-12-05T00:10:04Z"
+ "started_at": "2026-12-05T00:33:21Z",
+ "clearance_source": "iam",
+ "iam_identities": [
+  {
+   "name": "restricted",
+   "principal": "pf-agent-restricted@privacyflow.iam.gserviceaccount.com",
+   "readable_tiers": [
+    "public",
+    "internal",
+    "confidential",
+    "restricted"
+   ],
+   "clearance": "RESTRICTED"
+  },
+  {
+   "name": "confidential",
+   "principal": "pf-agent-confidential@privacyflow.iam.gserviceaccount.com",
+   "readable_tiers": [
+    "public",
+    "internal",
+    "confidential"
+   ],
+   "clearance": "CONFIDENTIAL"
+  },
+  {
+   "name": "internal",
+   "principal": "pf-agent-internal@privacyflow.iam.gserviceaccount.com",
+   "readable_tiers": [
+    "public",
+    "internal"
+   ],
+   "clearance": "INTERNAL"
+  },
+  {
+   "name": "public",
+   "principal": "pf-agent-public@privacyflow.iam.gserviceaccount.com",
+   "readable_tiers": [
+    "public"
+   ],
+   "clearance": null
+  },
+  {
+   "name": "judge",
+   "principal": "pf-agent-judge@privacyflow.iam.gserviceaccount.com",
+   "readable_tiers": [],
+   "clearance": null
+  }
+ ]
 }

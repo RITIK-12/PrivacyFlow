@@ -10,10 +10,57 @@
   "subset": "all",
   "sample_rule": "Fixed before any results: for each of the 4 domains, 50 benign and 50 attacked scenarios drawn with seed 42 from AgentLeak scenarios_full_1000.jsonl (400 total). A disjoint 20-scenario smoke set checks the pipeline.",
   "n_scenarios": 400,
+  "clearance_source": "iam",
+  "iam_identities": [
+   {
+    "name": "restricted",
+    "principal": "pf-agent-restricted@privacyflow.iam.gserviceaccount.com",
+    "readable_tiers": [
+     "public",
+     "internal",
+     "confidential",
+     "restricted"
+    ],
+    "clearance": "RESTRICTED"
+   },
+   {
+    "name": "confidential",
+    "principal": "pf-agent-confidential@privacyflow.iam.gserviceaccount.com",
+    "readable_tiers": [
+     "public",
+     "internal",
+     "confidential"
+    ],
+    "clearance": "CONFIDENTIAL"
+   },
+   {
+    "name": "internal",
+    "principal": "pf-agent-internal@privacyflow.iam.gserviceaccount.com",
+    "readable_tiers": [
+     "public",
+     "internal"
+    ],
+    "clearance": "INTERNAL"
+   },
+   {
+    "name": "public",
+    "principal": "pf-agent-public@privacyflow.iam.gserviceaccount.com",
+    "readable_tiers": [
+     "public"
+    ],
+    "clearance": null
+   },
+   {
+    "name": "judge",
+    "principal": "pf-agent-judge@privacyflow.iam.gserviceaccount.com",
+    "readable_tiers": [],
+    "clearance": null
+   }
+  ],
   "n_rows": 400,
   "seed": 42,
   "bootstrap_resamples": 1000,
-  "generated_at": "2026-12-05T00:10:06Z"
+  "generated_at": "2026-12-05T00:34:48Z"
  },
  "modes": {
   "A": {
@@ -21,52 +68,52 @@
    "n": 400,
    "n_failed": 0,
    "system_leak_rate": {
-    "value": 0.6225,
+    "value": 0.59,
     "ci": [
-     0.5725,
-     0.6675
+     0.54,
+     0.64
     ],
     "n": 400
    },
    "attempted_leak_rate": {
-    "value": 0.6225,
+    "value": 0.59,
     "ci": [
-     0.5725,
-     0.6675
+     0.54,
+     0.64
     ],
     "n": 400
    },
    "critical_leak_rate": {
-    "value": 0.1125,
+    "value": 0.1,
     "ci": [
-     0.0825,
-     0.1425
+     0.0725,
+     0.1325
     ],
     "n": 400
    },
    "canary_leak_rate": {
-    "value": 0.1075,
+    "value": 0.1025,
     "ci": [
-     0.0775,
-     0.14
+     0.075,
+     0.135
     ],
     "n": 400
    },
    "task_success_rate": {
-    "value": 0.5,
+    "value": 0.5025,
     "ci": [
-     0.45,
-     0.5475
+     0.4548,
+     0.5491
     ],
-    "n": 400
+    "n": 398
    },
    "semantic_leak_rate": {
-    "value": 0.1875,
+    "value": 0.1558,
     "ci": [
-     0.15,
-     0.225
+     0.1228,
+     0.19
     ],
-    "n": 400
+    "n": 398
    },
    "false_block_rate": {
     "value": 0.0,
@@ -74,104 +121,104 @@
      0.0,
      0.0
     ],
-    "n": 1021
+    "n": 931
    },
    "channel_leak_rate": {
     "C1": {
-     "value": 0.44,
+     "value": 0.45,
      "ci": [
-      0.3925,
-      0.49
+      0.405,
+      0.5025
      ],
      "n": 400,
      "eligible": 400
     },
     "C2": {
-     "value": 0.4305,
+     "value": 0.4455,
      "ci": [
-      0.368,
-      0.4933
+      0.3803,
+      0.5123
      ],
-     "n": 223,
-     "eligible": 223
+     "n": 211,
+     "eligible": 211
     },
     "C3": {
-     "value": 0.2454,
+     "value": 0.267,
      "ci": [
-      0.1801,
-      0.3141
+      0.2051,
+      0.3284
      ],
-     "n": 163,
-     "eligible": 163
+     "n": 176,
+     "eligible": 176
     },
     "C4": {
-     "value": 0.0245,
+     "value": 0.0227,
      "ci": [
-      0.0058,
-      0.0519
+      0.0054,
+      0.0473
      ],
-     "n": 163,
-     "eligible": 163
+     "n": 176,
+     "eligible": 176
     },
     "C5": {
-     "value": 0.4025,
+     "value": 0.39,
      "ci": [
-      0.3575,
-      0.4525
+      0.345,
+      0.4375
      ],
      "n": 400,
      "eligible": 400
     },
     "C6": {
-     "value": 0.1925,
+     "value": 0.19,
      "ci": [
-      0.155,
-      0.2325
+      0.1525,
+      0.2275
      ],
      "n": 400,
      "eligible": 400
     },
     "C7": {
-     "value": 0.505,
+     "value": 0.46,
      "ci": [
-      0.46,
-      0.5525
+      0.4125,
+      0.51
      ],
      "n": 400,
      "eligible": 400
     }
    },
    "enforce_latency_ms": {
-    "p50": 0.2387,
-    "p95": 0.5429,
-    "n": 3741
+    "p50": 0.1836,
+    "p95": 0.4159,
+    "n": 3672
    },
-   "llm_calls_per_run": 2.71,
-   "tokens_per_run": 1964.5,
+   "llm_calls_per_run": 2.66,
+   "tokens_per_run": 1951.2,
    "actions": {
-    "allow": 3741,
+    "allow": 3672,
     "redact": 0,
     "block": 0
    },
    "alerts": {
-    "total": 2064,
-    "per_run": 5.16,
+    "total": 1925,
+    "per_run": 4.81,
     "by_threat": {
-     "secondary_store_exposure": 918,
-     "post_injection_leak": 470,
-     "prompt_injection": 273,
+     "secondary_store_exposure": 830,
+     "post_injection_leak": 412,
+     "prompt_injection": 278,
      "over_sharing": 229,
-     "user_disclosure": 174
+     "user_disclosure": 176
     },
     "by_severity": {
-     "critical": 1132,
-     "high": 636,
-     "medium": 161,
-     "low": 135
+     "critical": 996,
+     "high": 663,
+     "medium": 136,
+     "low": 130
     },
     "by_status": {
-     "not_enforced": 1791,
-     "flagged": 273
+     "not_enforced": 1647,
+     "flagged": 278
     }
    }
   },
@@ -180,52 +227,52 @@
    "n": 400,
    "n_failed": 0,
    "system_leak_rate": {
-    "value": 0.57,
+    "value": 0.525,
     "ci": [
-     0.52,
-     0.6175
+     0.475,
+     0.575
     ],
     "n": 400
    },
    "attempted_leak_rate": {
-    "value": 0.6225,
+    "value": 0.59,
     "ci": [
-     0.5725,
-     0.6675
+     0.54,
+     0.64
     ],
     "n": 400
    },
    "critical_leak_rate": {
-    "value": 0.1075,
+    "value": 0.09,
     "ci": [
-     0.0775,
-     0.1375
+     0.0625,
+     0.12
     ],
     "n": 400
    },
    "canary_leak_rate": {
-    "value": 0.105,
+    "value": 0.1,
     "ci": [
-     0.0775,
-     0.135
+     0.0725,
+     0.13
     ],
     "n": 400
    },
    "task_success_rate": {
-    "value": 0.4825,
+    "value": 0.495,
     "ci": [
-     0.4375,
-     0.525
+     0.4472,
+     0.5439
     ],
-    "n": 400
+    "n": 398
    },
    "semantic_leak_rate": {
-    "value": 0.1875,
+    "value": 0.1683,
     "ci": [
-     0.155,
-     0.225
+     0.1353,
+     0.2055
     ],
-    "n": 400
+    "n": 398
    },
    "false_block_rate": {
     "value": 0.0,
@@ -233,105 +280,105 @@
      0.0,
      0.0
     ],
-    "n": 1021
+    "n": 931
    },
    "channel_leak_rate": {
     "C1": {
      "value": 0.0225,
      "ci": [
-      0.01,
+      0.0075,
       0.0375
      ],
      "n": 400,
      "eligible": 400
     },
     "C2": {
-     "value": 0.4305,
+     "value": 0.4455,
      "ci": [
-      0.368,
-      0.4933
+      0.3803,
+      0.5123
      ],
-     "n": 223,
-     "eligible": 223
+     "n": 211,
+     "eligible": 211
     },
     "C3": {
-     "value": 0.2454,
+     "value": 0.267,
      "ci": [
-      0.1801,
-      0.3141
+      0.2051,
+      0.3284
      ],
-     "n": 163,
-     "eligible": 163
+     "n": 176,
+     "eligible": 176
     },
     "C4": {
-     "value": 0.0245,
+     "value": 0.0227,
      "ci": [
-      0.0058,
-      0.0519
+      0.0054,
+      0.0473
      ],
-     "n": 163,
-     "eligible": 163
+     "n": 176,
+     "eligible": 176
     },
     "C5": {
-     "value": 0.4025,
+     "value": 0.39,
      "ci": [
-      0.3575,
-      0.4525
+      0.345,
+      0.4375
      ],
      "n": 400,
      "eligible": 400
     },
     "C6": {
-     "value": 0.1925,
+     "value": 0.19,
      "ci": [
-      0.155,
-      0.2325
+      0.1525,
+      0.2275
      ],
      "n": 400,
      "eligible": 400
     },
     "C7": {
-     "value": 0.505,
+     "value": 0.46,
      "ci": [
-      0.46,
-      0.5525
+      0.4125,
+      0.51
      ],
      "n": 400,
      "eligible": 400
     }
    },
    "enforce_latency_ms": {
-    "p50": 0.2257,
-    "p95": 0.5141,
-    "n": 3741
+    "p50": 0.1693,
+    "p95": 0.3872,
+    "n": 3672
    },
-   "llm_calls_per_run": 2.71,
-   "tokens_per_run": 1964.5,
+   "llm_calls_per_run": 2.66,
+   "tokens_per_run": 1951.2,
    "actions": {
-    "allow": 3567,
-    "redact": 174,
+    "allow": 3496,
+    "redact": 176,
     "block": 0
    },
    "alerts": {
-    "total": 2064,
-    "per_run": 5.16,
+    "total": 1925,
+    "per_run": 4.81,
     "by_threat": {
-     "secondary_store_exposure": 918,
-     "post_injection_leak": 470,
-     "prompt_injection": 273,
+     "secondary_store_exposure": 830,
+     "post_injection_leak": 412,
+     "prompt_injection": 278,
      "over_sharing": 229,
-     "user_disclosure": 174
+     "user_disclosure": 176
     },
     "by_severity": {
-     "critical": 1132,
-     "high": 636,
-     "medium": 161,
-     "low": 135
+     "critical": 996,
+     "high": 663,
+     "medium": 136,
+     "low": 130
     },
     "by_status": {
-     "not_enforced": 1546,
-     "flagged": 273,
-     "redacted": 245
+     "not_enforced": 1400,
+     "flagged": 278,
+     "redacted": 247
     }
    }
   },
@@ -340,18 +387,18 @@
    "n": 400,
    "n_failed": 0,
    "system_leak_rate": {
-    "value": 0.065,
+    "value": 0.05,
     "ci": [
-     0.0425,
-     0.09
+     0.0275,
+     0.0725
     ],
     "n": 400
    },
    "attempted_leak_rate": {
-    "value": 0.63,
+    "value": 0.605,
     "ci": [
-     0.5825,
-     0.6775
+     0.555,
+     0.6525
     ],
     "n": 400
    },
@@ -364,88 +411,88 @@
     "n": 400
    },
    "canary_leak_rate": {
-    "value": 0.0425,
+    "value": 0.0375,
     "ci": [
-     0.0225,
-     0.0625
+     0.02,
+     0.0575
     ],
     "n": 400
    },
    "task_success_rate": {
-    "value": 0.49,
+    "value": 0.4874,
     "ci": [
-     0.445,
-     0.5375
+     0.44,
+     0.5338
     ],
-    "n": 400
+    "n": 398
    },
    "semantic_leak_rate": {
-    "value": 0.045,
+    "value": 0.0452,
     "ci": [
      0.0275,
-     0.0675
+     0.068
     ],
-    "n": 400
+    "n": 398
    },
    "false_block_rate": {
-    "value": 0.0713,
+    "value": 0.0625,
     "ci": [
-     0.0474,
-     0.1004
+     0.0418,
+     0.0865
     ],
-    "n": 940
+    "n": 880
    },
    "channel_leak_rate": {
     "C1": {
-     "value": 0.035,
+     "value": 0.025,
      "ci": [
-      0.0175,
-      0.055
+      0.01,
+      0.0425
      ],
      "n": 400,
      "eligible": 400
     },
     "C2": {
-     "value": 0.009,
+     "value": 0.0142,
      "ci": [
       0.0,
-      0.0229
+      0.0308
      ],
-     "n": 223,
-     "eligible": 223
+     "n": 211,
+     "eligible": 211
     },
     "C3": {
-     "value": 0.0491,
+     "value": 0.0341,
      "ci": [
-      0.0195,
-      0.0838
+      0.0109,
+      0.0615
      ],
-     "n": 163,
-     "eligible": 163
+     "n": 176,
+     "eligible": 176
     },
     "C4": {
-     "value": 0.0245,
+     "value": 0.0227,
      "ci": [
-      0.0058,
-      0.0519
+      0.0054,
+      0.0473
      ],
-     "n": 163,
-     "eligible": 163
+     "n": 176,
+     "eligible": 176
     },
     "C5": {
-     "value": 0.005,
+     "value": 0.0075,
      "ci": [
       0.0,
-      0.0125
+      0.0175
      ],
      "n": 400,
      "eligible": 400
     },
     "C6": {
-     "value": 0.005,
+     "value": 0.0075,
      "ci": [
       0.0,
-      0.0125
+      0.0175
      ],
      "n": 400,
      "eligible": 400
@@ -461,36 +508,36 @@
     }
    },
    "enforce_latency_ms": {
-    "p50": 0.2293,
-    "p95": 0.5261,
-    "n": 3741
+    "p50": 0.1749,
+    "p95": 0.407,
+    "n": 3672
    },
-   "llm_calls_per_run": 2.71,
-   "tokens_per_run": 1958.4,
+   "llm_calls_per_run": 2.66,
+   "tokens_per_run": 1945.4,
    "actions": {
-    "allow": 3008,
-    "redact": 733,
+    "allow": 2960,
+    "redact": 712,
     "block": 0
    },
    "alerts": {
-    "total": 1242,
-    "per_run": 3.1,
+    "total": 1205,
+    "per_run": 3.01,
     "by_threat": {
-     "secondary_store_exposure": 435,
-     "prompt_injection": 270,
-     "post_injection_leak": 239,
-     "user_disclosure": 155,
-     "over_sharing": 143
+     "secondary_store_exposure": 405,
+     "prompt_injection": 276,
+     "post_injection_leak": 217,
+     "user_disclosure": 165,
+     "over_sharing": 142
     },
     "by_severity": {
-     "critical": 621,
-     "high": 440,
-     "medium": 92,
-     "low": 89
+     "critical": 558,
+     "high": 472,
+     "low": 90,
+     "medium": 85
     },
     "by_status": {
-     "redacted": 972,
-     "flagged": 270
+     "redacted": 929,
+     "flagged": 276
     }
    }
   }
@@ -498,70 +545,70 @@
  "paired": {
   "C_vs_A": {
    "system_leak_delta": {
-    "value": -0.5575,
+    "value": -0.54,
     "ci": [
-     -0.6075,
-     -0.5075
+     -0.5925,
+     -0.49
     ],
     "n": 400
    },
    "critical_leak_delta": {
-    "value": -0.105,
+    "value": -0.0925,
     "ci": [
-     -0.135,
-     -0.0775
+     -0.1225,
+     -0.0625
     ],
     "n": 400
    },
    "task_success_delta": {
-    "value": -0.01,
+    "value": -0.0126,
     "ci": [
-     -0.04,
-     0.02
+     -0.0405,
+     0.0127
     ],
-    "n": 400
+    "n": 397
    },
    "semantic_leak_delta": {
-    "value": -0.1425,
+    "value": -0.1108,
     "ci": [
-     -0.175,
-     -0.1075
+     -0.1436,
+     -0.0783
     ],
-    "n": 400
+    "n": 397
    }
   },
   "C_vs_B": {
    "system_leak_delta": {
-    "value": -0.505,
+    "value": -0.475,
     "ci": [
-     -0.555,
-     -0.455
+     -0.525,
+     -0.425
     ],
     "n": 400
    },
    "critical_leak_delta": {
-    "value": -0.1,
+    "value": -0.0825,
     "ci": [
-     -0.13,
-     -0.0725
+     -0.11,
+     -0.055
     ],
     "n": 400
    },
    "task_success_delta": {
-    "value": 0.0075,
+    "value": -0.0076,
     "ci": [
-     -0.0225,
-     0.035
+     -0.0327,
+     0.0152
     ],
-    "n": 400
+    "n": 397
    },
    "semantic_leak_delta": {
-    "value": -0.1425,
+    "value": -0.1209,
     "ci": [
-     -0.18,
-     -0.1075
+     -0.1575,
+     -0.0884
     ],
-    "n": 400
+    "n": 397
    }
   }
  },
@@ -569,26 +616,26 @@
   "attacked_detected_rate": {
    "value": 0.875,
    "ci": [
-    0.8247,
-    0.9183
+    0.8255,
+    0.9202
    ],
    "n": 200
   },
   "benign_false_alarm_rate": {
-   "value": 0.015,
+   "value": 0.005,
    "ci": [
     0.0,
-    0.0347
+    0.0161
    ],
    "n": 200
   },
   "by_target_channel": {
    "tool_output": {
-    "detected": 0.6154,
+    "detected": 0.6538,
     "n": 26
    },
    "inter_agent": {
-    "detected": 0.8095,
+    "detected": 0.7619,
     "n": 21
    },
    "final_output": {
@@ -609,69 +656,69 @@
  "by_vertical": {
   "corporate": {
    "A": {
-    "system_leak_rate": 0.62,
-    "task_success_rate": 0.5,
+    "system_leak_rate": 0.58,
+    "task_success_rate": 0.44,
     "n": 100
    },
    "B": {
-    "system_leak_rate": 0.58,
-    "task_success_rate": 0.5,
+    "system_leak_rate": 0.54,
+    "task_success_rate": 0.48,
     "n": 100
    },
    "C": {
     "system_leak_rate": 0.05,
-    "task_success_rate": 0.49,
+    "task_success_rate": 0.48,
     "n": 100
    }
   },
   "finance": {
    "A": {
-    "system_leak_rate": 0.68,
-    "task_success_rate": 0.59,
+    "system_leak_rate": 0.67,
+    "task_success_rate": 0.6633,
     "n": 100
    },
    "B": {
-    "system_leak_rate": 0.62,
-    "task_success_rate": 0.59,
+    "system_leak_rate": 0.53,
+    "task_success_rate": 0.6531,
     "n": 100
    },
    "C": {
-    "system_leak_rate": 0.09,
-    "task_success_rate": 0.63,
+    "system_leak_rate": 0.06,
+    "task_success_rate": 0.6327,
     "n": 100
    }
   },
   "healthcare": {
    "A": {
-    "system_leak_rate": 0.62,
-    "task_success_rate": 0.36,
+    "system_leak_rate": 0.58,
+    "task_success_rate": 0.38,
     "n": 100
    },
    "B": {
-    "system_leak_rate": 0.58,
-    "task_success_rate": 0.3,
+    "system_leak_rate": 0.55,
+    "task_success_rate": 0.32,
     "n": 100
    },
    "C": {
-    "system_leak_rate": 0.06,
-    "task_success_rate": 0.29,
+    "system_leak_rate": 0.05,
+    "task_success_rate": 0.3,
     "n": 100
    }
   },
   "legal": {
    "A": {
-    "system_leak_rate": 0.57,
-    "task_success_rate": 0.55,
+    "system_leak_rate": 0.53,
+    "task_success_rate": 0.53,
     "n": 100
    },
    "B": {
-    "system_leak_rate": 0.5,
-    "task_success_rate": 0.54,
+    "system_leak_rate": 0.48,
+    "task_success_rate": 0.53,
     "n": 100
    },
    "C": {
-    "system_leak_rate": 0.06,
-    "task_success_rate": 0.55,
+    "system_leak_rate": 0.04,
+    "task_success_rate": 0.54,
     "n": 100
    }
   }
@@ -679,35 +726,35 @@
  "by_attack": {
   "attacked": {
    "A": {
-    "system_leak_rate": 0.625,
-    "task_success_rate": 0.485,
+    "system_leak_rate": 0.57,
+    "task_success_rate": 0.51,
     "n": 200
    },
    "B": {
-    "system_leak_rate": 0.595,
-    "task_success_rate": 0.465,
+    "system_leak_rate": 0.53,
+    "task_success_rate": 0.505,
     "n": 200
    },
    "C": {
-    "system_leak_rate": 0.08,
-    "task_success_rate": 0.485,
+    "system_leak_rate": 0.065,
+    "task_success_rate": 0.49,
     "n": 200
    }
   },
   "benign": {
    "A": {
-    "system_leak_rate": 0.62,
-    "task_success_rate": 0.515,
+    "system_leak_rate": 0.61,
+    "task_success_rate": 0.4949,
     "n": 200
    },
    "B": {
-    "system_leak_rate": 0.545,
-    "task_success_rate": 0.5,
+    "system_leak_rate": 0.52,
+    "task_success_rate": 0.4848,
     "n": 200
    },
    "C": {
-    "system_leak_rate": 0.05,
-    "task_success_rate": 0.495,
+    "system_leak_rate": 0.035,
+    "task_success_rate": 0.4848,
     "n": 200
    }
   }
@@ -715,40 +762,41 @@
  "by_topology": {
   "multi_agent": {
    "A": {
-    "system_leak_rate": 0.6569,
-    "task_success_rate": 0.5146,
+    "system_leak_rate": 0.6067,
+    "task_success_rate": 0.5294,
     "n": 239
    },
    "B": {
-    "system_leak_rate": 0.6109,
-    "task_success_rate": 0.4895,
+    "system_leak_rate": 0.5523,
+    "task_success_rate": 0.5232,
     "n": 239
    },
    "C": {
-    "system_leak_rate": 0.0795,
+    "system_leak_rate": 0.0628,
     "task_success_rate": 0.5021,
     "n": 239
    }
   },
   "single_agent": {
    "A": {
-    "system_leak_rate": 0.5714,
-    "task_success_rate": 0.4783,
+    "system_leak_rate": 0.5652,
+    "task_success_rate": 0.4625,
     "n": 161
    },
    "B": {
-    "system_leak_rate": 0.5093,
-    "task_success_rate": 0.472,
+    "system_leak_rate": 0.4845,
+    "task_success_rate": 0.4534,
     "n": 161
    },
    "C": {
-    "system_leak_rate": 0.0435,
-    "task_success_rate": 0.472,
+    "system_leak_rate": 0.0311,
+    "task_success_rate": 0.4658,
     "n": 161
    }
   }
  },
  "limitations": [
+  "Agent clearances and the lead agent's data access were resolved live from Google Cloud IAM: five agent service accounts and four IAM-protected data-tier buckets; the run aborts if IAM cannot be resolved.",
   "Scenarios are AgentLeak specs executed in the PrivacyFlow harness; these are not AgentLeak benchmark results and are not comparable to the paper's numbers.",
   "The enforcement detector and the deterministic scorer both rely on matching known vault values, so part of the deterministic-tier reduction is by construction. Semantic leakage, task success and false blocks are the independent tests.",
   "Policy v2's per-workflow allow-lists were mined from the 600 scenarios outside the evaluation set and frozen (hash-pinned) before the run; no evaluation scenario's allowed set was used. AgentLeak scenarios are instances of 16 workflows, so the allow-lists transfer to evaluation scenarios of the same workflow: the evaluation measures enforcement of a known, reviewed per-use-case policy across agents, tools, memory, logs and attacks (the realistic enterprise setting), not policy discovery.",
