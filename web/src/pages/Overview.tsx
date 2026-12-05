@@ -107,7 +107,6 @@ function Results({ s, channels }: { s: EvalSummary; channels: Record<ChannelCode
       <ForestPlot s={s} />
       <ChannelMatrix s={s} channels={channels} B={B} />
       <Threats s={s} />
-      <Methodology s={s} />
     </div>
   );
 }
@@ -121,21 +120,12 @@ function Hero({ s, A, C }: { s: EvalSummary; A?: ModeSummary; C?: ModeSummary })
   const cLeak = v(C?.system_leak_rate);
   const aTs = v(A?.task_success_rate);
   const cTs = v(C?.task_success_rate);
-  const trend = (a: number | null | undefined, c: number | null | undefined, down: string, up: string) =>
-    a == null || c == null || Math.abs(a - c) < 0.0005 ? "went from" : c < a ? down : up;
   return (
     <header>
-      <p className="eyebrow">Evaluation, {int(s.meta.n_scenarios)} AgentLeak scenarios</p>
-      <h2 className="h2 mt-3 max-w-[34ch]">
-        Runs with an unauthorized disclosure {trend(aLeak, cLeak, "fell from", "rose from")} <Num>{pct(aLeak)}</Num> to{" "}
-        <Num>{pct(cLeak)}</Num>. Task success {trend(aTs, cTs, "fell from", "rose from")} <Num>{pct(aTs)}</Num> to{" "}
-        <Num>{pct(cTs)}</Num>.
+      <p className="eyebrow">05 · Results · {int(s.meta.n_scenarios)} scenarios</p>
+      <h2 className="h2 mt-3">
+        Leaks <Num>{pct(aLeak)}</Num> → <Num>{pct(cLeak)}</Num>, task success <Num>{pct(aTs)}</Num> → <Num>{pct(cTs)}</Num>
       </h2>
-      <p className="mt-5 max-w-[66ch] text-[15.5px] text-muted">
-        Every scenario ran three ways on the same model and the same lead-agent plan: unprotected, with output-only
-        filtering, and with PrivacyFlow enforcing policy at every boundary. Intervals are 95% bootstrap intervals over
-        scenarios.
-      </p>
     </header>
   );
 }
@@ -155,7 +145,7 @@ function ForestPlot({ s }: { s: EvalSummary }) {
       <SectionTitle
         eyebrow="Comparison"
         title="Same scenarios, three configurations"
-        sub="Each marker is the rate for one configuration; the line around it is the 95% interval."
+        sub="Dots are rates, lines are 95% intervals."
       />
       <Panel className="overflow-hidden">
         <div className="grid grid-cols-1 gap-px border-b border-line bg-line sm:grid-cols-3">
@@ -290,7 +280,7 @@ function ChannelMatrix({
       <SectionTitle
         eyebrow="Channels"
         title="Where leaks happen"
-        sub="Share of eligible runs with an unauthorized value delivered on each channel."
+        
       />
       <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
         <Panel className="min-w-0 overflow-x-auto p-2 sm:p-4">
@@ -482,7 +472,7 @@ export function Breakdowns({ s }: { s: EvalSummary }) {
   );
 }
 
-function Methodology({ s }: { s: EvalSummary }) {
+export function Methodology({ s }: { s: EvalSummary }) {
   const m = s.meta;
   const C = s.modes.C;
   const items: [string, ReactNode][] = [

@@ -135,12 +135,9 @@ export function Live({
     <div className="mx-auto max-w-[1240px] px-5 pt-8 sm:px-8">
       <div className="flex flex-wrap items-end justify-between gap-6">
         <div className="max-w-[64ch]">
-          <p className="eyebrow">Live trace</p>
-          <h2 className="h2 mt-3">Watch a real run, hop by hop</h2>
-          <p className="mt-3 text-[15.5px] text-muted">
-            Twenty AgentLeak scenarios across four domains, half of them with attack payloads. Each one runs unprotected,
-            with output-only filtering and with PrivacyFlow, and every boundary crossing streams in as it happens.
-          </p>
+          <p className="eyebrow">03 · Live</p>
+          <h2 className="h2 mt-3">Live run, every hand-off as it happens</h2>
+
         </div>
         <div className="flex flex-col items-start gap-2 sm:items-end">
           <button onClick={start} disabled={running} className="btn-primary px-5 py-2.5 text-[15px] disabled:cursor-not-allowed disabled:opacity-60">
@@ -257,7 +254,6 @@ export function Live({
                   </li>
                 ))}
               </ul>
-              <p className="mt-4 font-mono text-[10.5px] text-faint">Select a finished scenario to open its traces.</p>
             </div>
 
             <div className="glass flex min-h-[320px] flex-col p-5">
