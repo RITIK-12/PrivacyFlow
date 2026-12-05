@@ -16,3 +16,4 @@ results/*/runs.jsonl.tmp
 .DS_Store
 .claude/
 results/**/runs*.jsonl
+*.tsbuildinfo

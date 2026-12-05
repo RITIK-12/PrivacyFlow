@@ -24,7 +24,7 @@ const RECIPIENT_NAMES: Record<string, string> = {
   tool: "Tools",
 };
 
-function IamIdentities() {
+export function IamIdentities() {
   const iam = useAsync(() => api.iam(), []);
   const tiers = ["public", "internal", "confidential", "restricted"];
   return (

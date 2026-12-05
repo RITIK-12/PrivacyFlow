@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import type { MouseEvent } from "react";
 
-export const SECTIONS = ["story", "live", "results", "traces", "alerts", "policy"] as const;
+export const SECTIONS = ["story", "domains", "agents", "live", "dataset", "results"] as const;
 export type SectionId = (typeof SECTIONS)[number];
 
 export function scrollToSection(id: string, behavior: ScrollBehavior = "smooth") {
@@ -16,7 +16,7 @@ export function scrollToSection(id: string, behavior: ScrollBehavior = "smooth")
 
 /** Kept for compatibility: in-page anchors (#section) scroll smoothly; other paths map to sections. */
 export function navigate(to: string) {
-  const map: Record<string, string> = { "/": "story", "/results": "results", "/traces": "traces", "/alerts": "alerts", "/policy": "policy" };
+  const map: Record<string, string> = { "/": "story", "/results": "results", "/traces": "agents", "/alerts": "results", "/policy": "dataset" };
   const hash = to.startsWith("#") ? to.slice(1) : map[to.split("?")[0]] ?? "story";
   scrollToSection(hash);
 }

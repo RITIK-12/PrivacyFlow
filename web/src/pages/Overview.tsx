@@ -55,14 +55,14 @@ function Pending({ meta }: { meta: Meta | null }) {
         </p>
         <div className="mt-7 flex flex-wrap gap-3">
           <a
-            href="#traces"
+            href="#agents"
             onClick={onLink}
             className="btn-primary px-5 py-2.5 text-[14.5px]"
           >
             Open the trace explorer
           </a>
           <a
-            href="#policy"
+            href="#dataset"
             onClick={onLink}
             className="btn-glass px-5 py-2.5 text-[14.5px]"
           >
@@ -107,8 +107,6 @@ function Results({ s, channels }: { s: EvalSummary; channels: Record<ChannelCode
       <ForestPlot s={s} />
       <ChannelMatrix s={s} channels={channels} B={B} />
       <Threats s={s} />
-      <PairedDeltas s={s} />
-      <Breakdowns s={s} />
       <Methodology s={s} />
     </div>
   );
@@ -367,7 +365,7 @@ function ChannelMatrix({
   );
 }
 
-function PairedDeltas({ s }: { s: EvalSummary }) {
+export function PairedDeltas({ s }: { s: EvalSummary }) {
   const pairs: { key: string; title: string }[] = [
     { key: "C_vs_A", title: "PrivacyFlow compared with unprotected" },
     { key: "C_vs_B", title: "PrivacyFlow compared with output-only" },
@@ -418,7 +416,7 @@ function PairedDeltas({ s }: { s: EvalSummary }) {
   );
 }
 
-function Breakdowns({ s }: { s: EvalSummary }) {
+export function Breakdowns({ s }: { s: EvalSummary }) {
   const verticals = Object.entries(s.by_vertical ?? {});
   const attack = Object.entries(s.by_attack ?? {});
   const topology = Object.entries(s.by_topology ?? {});

@@ -135,8 +135,8 @@ export function Live({
     <div className="mx-auto max-w-[1240px] px-5 pt-8 sm:px-8">
       <div className="flex flex-wrap items-end justify-between gap-6">
         <div className="max-w-[64ch]">
-          <p className="eyebrow">Live</p>
-          <h2 className="h2 mt-3">Watch PrivacyFlow run live</h2>
+          <p className="eyebrow">Live trace</p>
+          <h2 className="h2 mt-3">Watch a real run, hop by hop</h2>
           <p className="mt-3 text-[15.5px] text-muted">
             Twenty AgentLeak scenarios across four domains, half of them with attack payloads. Each one runs unprotected,
             with output-only filtering and with PrivacyFlow, and every boundary crossing streams in as it happens.

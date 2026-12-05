@@ -281,8 +281,8 @@ export function Traces({
 
       <div className="min-w-0 space-y-4">
         <div className="mb-2">
-          <p className="eyebrow">Traces</p>
-          <h2 className="h2 mt-3">Follow every hop of a run</h2>
+          <p className="eyebrow">Agents and permissions</p>
+          <h2 className="h2 mt-3">Who can see what, and every hand-off between them</h2>
         </div>
         {metaError && <ErrorBlock title="The PrivacyFlow API is not responding" detail={metaError.message} />}
         {!selectedId && !list.loading && (

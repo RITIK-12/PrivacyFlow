@@ -5,12 +5,11 @@ import { USE_FIXTURES } from "../api/client";
 import { SECTIONS, useLinkHandler } from "../lib/router";
 
 const NAV: { href: string; label: string; id: string }[] = [
-  { href: "#story", label: "Story", id: "story" },
+  { href: "#domains", label: "Domains", id: "domains" },
+  { href: "#agents", label: "Agents", id: "agents" },
   { href: "#live", label: "Live", id: "live" },
+  { href: "#dataset", label: "Dataset", id: "dataset" },
   { href: "#results", label: "Results", id: "results" },
-  { href: "#traces", label: "Traces", id: "traces" },
-  { href: "#alerts", label: "Alerts", id: "alerts" },
-  { href: "#policy", label: "Policy", id: "policy" },
 ];
 
 function useScrollSpy(): string {
