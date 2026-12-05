@@ -6,7 +6,6 @@ PrivacyFlow is an IAM-backed runtime privacy firewall for multi-agent AI systems
 
 Built for super{set} "Making Agents Reliable in the Enterprise", Track 2: Reliability in Privacy Agents.
 
-- **Live app:** https://privacyflow-jkzkrmol7a-uc.a.run.app (HTTP basic auth; any username, password on request)
 - **Dataset:** [Privatris/AgentLeak](https://github.com/Privatris/AgentLeak) `scenarios_full_1000.jsonl`, MIT, commit `2c6854e`
 
 ## Results
